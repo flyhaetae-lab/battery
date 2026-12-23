@@ -8,23 +8,19 @@
   fill($('model'), models);
   fill($('rModel'), [...models, '그 밖의 차']);
 
-  let mode = 'full';
-
   function candidates() {
     const m = $('model').value, ym = $('month').value;
     return rows.filter(r => r.model === m && (!ym || (r.from <= ym && ym <= r.to)));
   }
   function refreshTrims() {
-    const c = candidates();
-    const trims = [...new Set(c.map(r => r.trim))];
+    const trims = [...new Set(candidates().map(r => r.trim))];
     const prev = $('trim').value;
-    fill($('trim'), trims.length ? trims : ['이 연월엔 국내 출고 기록이 없어요']);
+    fill($('trim'), trims.length ? trims : ['이 연월엔 기록 없음']);
     if (trims.includes(prev)) $('trim').value = prev;
     refreshWheels();
   }
   function refreshWheels() {
-    const c = candidates().filter(r => r.trim === $('trim').value);
-    const wheels = c.map(r => r.wheel);
+    const wheels = candidates().filter(r => r.trim === $('trim').value).map(r => r.wheel);
     const prev = $('wheel').value;
     fill($('wheel'), wheels.length ? wheels.map(w => w ?? '') : [''], w => w ? `${w}인치` : '전체');
     if (wheels.map(String).includes(prev)) $('wheel').value = prev;
@@ -34,53 +30,35 @@
     const w = $('wheel').value;
     return candidates().find(r => r.trim === $('trim').value && String(r.wheel ?? '') === w);
   }
-  const CONF = { high: '차주 값 여러 건과 맞음', mid: '차주 값 몇 건과 맞음' };
+  const SRC = { EPA: '출고 당시 미국 EPA 값', '차주': '차주들이 올린 새 차 값' };
 
   function update() {
     const r = current();
-    const box = $('baseBox');
+    const box = $('resultBox'), note = $('resultNote');
+    box.classList.add('empty');
+    $('soh').textContent = '–';
     if (!r || !r.base) {
-      box.classList.add('empty');
-      $('baseKm').textContent = '?';
-      $('baseNote').textContent = !r ? '차종과 출고 연월을 다시 골라 주세요.' : r.pending ? '기준값 확인 중이에요.' : '아직 기준값이 없어요. 차주 값을 모으는 중이에요.';
-      $('result').hidden = true;
+      note.textContent = !r ? '차종과 출고 연월을 다시 골라 주세요.' : r.pending ? '이 차는 기준값 확인 중이에요.' : '이 차는 아직 기준값이 없어요.';
       return;
     }
+    const base = `새 차 100% 기준 ${r.base}km · ${SRC[r.src]}`;
+    const p = parseFloat($('pct').value), k = parseFloat($('km').value);
+    if (!(p >= 20 && p <= 100 && k > 0)) { note.textContent = base; return; }
+    const full = k / (p / 100);
+    const soh = full / r.base * 100;
     box.classList.remove('empty');
-    $('baseKm').textContent = r.base;
-    const src = r.src === 'EPA' ? '출고 당시 미국 EPA 값' : '차주들이 올린 새 차 값';
-    $('baseNote').textContent = `새 차 100% 화면 기준 · ${src} · ${CONF[r.conf]}`;
-
-    let now = null;
-    if (mode === 'full') {
-      now = parseFloat($('fullKm').value);
-    } else {
-      const p = parseFloat($('pct').value), k = parseFloat($('pctKm').value);
-      if (p >= 20 && p <= 100 && k > 0) now = k / (p / 100);
-    }
-    if (!(now > 0)) { $('result').hidden = true; return; }
-    const soh = now / r.base * 100;
-    $('result').hidden = false;
     $('soh').textContent = soh > 105 ? '100+' : soh.toFixed(0);
-    let note = `${Math.round(now)}km ÷ ${r.base}km`;
-    if (mode === 'partial') note += ' · 낮은 %에서 계산하면 오차가 커져요. 80% 이상에서 넣어 보세요.';
-    if (soh > 105) note += ' · 기준값보다 커요. 연월·트림·휠을 다시 확인해 주세요.';
-    if (soh < 60) note += ' · 숫자가 너무 낮아요. 입력을 다시 확인해 주세요.';
-    $('resultNote').textContent = note;
+    let extra = p < 100 ? ` · 100%로 치면 ${Math.round(full)}km` : '';
+    if (soh > 105) extra += ' · 기준보다 커요. 연월·트림·휠을 확인해 주세요.';
+    else if (soh < 60) extra += ' · 너무 낮아요. 숫자를 확인해 주세요.';
+    note.textContent = base + extra;
   }
 
   $('model').addEventListener('change', refreshTrims);
   $('month').addEventListener('change', refreshTrims);
   $('trim').addEventListener('change', refreshWheels);
   $('wheel').addEventListener('change', update);
-  ['fullKm', 'pct', 'pctKm'].forEach(id => $(id).addEventListener('input', update));
-  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
-    document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
-    mode = t.dataset.mode;
-    $('inFull').classList.toggle('hidden', mode !== 'full');
-    $('inPartial').classList.toggle('hidden', mode !== 'partial');
-    update();
-  }));
+  ['pct', 'km'].forEach(id => $(id).addEventListener('input', update));
   refreshTrims();
 
   // ---------- 제보 ----------
