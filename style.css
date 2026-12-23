@@ -133,3 +133,4 @@ select:disabled, input:disabled { opacity: .45; }
 .result { margin-top: 8px; padding: 24px 0 8px; border-top: var(--line) solid var(--gray2); scroll-margin-top: 16px; }
 .result[hidden] { display: none; }
 .field-head label { font-size: 15px; color: var(--ink); }
+#form .grid { grid-template-columns: 1fr 1fr; align-items: end; }

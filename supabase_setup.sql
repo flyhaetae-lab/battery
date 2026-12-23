@@ -1,3 +1,4 @@
+-- 2026-12-24 battery 프로젝트에 적용함.
 -- 배터리 제보 받기 설정. Supabase SQL Editor에 통째로 붙여 넣고 Run.
 -- 방문자(anon)는 넣기만 할 수 있고 읽기·고치기·지우기는 못 함.
 
@@ -18,6 +19,8 @@ create table if not exists public.battery_reports (
 );
 
 alter table public.battery_reports enable row level security;
+revoke all on public.battery_reports from anon, authenticated;
+grant insert (id, model, delivered, trim_name, wheel, new_full_km, now_full_km, odometer_km, test_kind, test_pct, photo_paths) on public.battery_reports to anon;
 
 drop policy if exists "anon insert" on public.battery_reports;
 create policy "anon insert" on public.battery_reports

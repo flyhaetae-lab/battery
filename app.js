@@ -7,7 +7,7 @@
     sel.innerHTML = (blank ? `<option value="">${PICK}</option>` : '') + items.map(v => `<option value="${v}">${label(v)}</option>`).join('');
   };
   fill($('model'), models);
-  fill($('rModel'), [...models, '그 밖의 차'], x => x, false);
+  fill($('rModel'), [...models, '그 밖의 차']);
 
   // 방문 통계(GoatCounter). config.js에 사이트 코드가 없으면 아무것도 안 보냄
   const track = (path, title) => { try { window.goatcounter && window.goatcounter.count && window.goatcounter.count({ path, title: title || path, event: true }); } catch (e) {} };
@@ -233,6 +233,7 @@
   const sb = ready ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey) : null;
   const form = $('form'), msg = $('formMsg'), btn = $('submit');
   if (!sb) { btn.disabled = true; msg.textContent = '보내기는 준비 중이에요.'; }
+  else { form.hidden = false; $('reportLead').textContent = '출고 때 100% 화면 숫자를 모아 기준값을 더 정확하게 만들 거예요. 아는 칸만 채워 주세요.'; }
 
   // 사진을 다시 그려 위치 정보(EXIF)를 지우고 긴 변 1600px JPEG로 줄임
   async function clean(file) {
@@ -257,7 +258,7 @@
     const last = Number(localStorage.getItem('saai_last') || 0);
     if (Date.now() - last < 60_000) { msg.textContent = '조금 뒤에 다시 보내 주세요.'; return; }
     if (!fd.get('agree')) { msg.textContent = '맨 아래 동의에 체크해 주세요.'; return; }
-    if (!fd.get('delivered') || !fd.get('trim')) { msg.textContent = '차종·출고 연월·트림은 꼭 넣어 주세요.'; return; }
+    if (!fd.get('model') || !fd.get('delivered') || !fd.get('trim').trim()) { msg.textContent = '차종·출고 연월·트림은 꼭 넣어 주세요.'; return; }
     if (!fd.get('new_full_km') && !fd.get('now_full_km')) { msg.textContent = '100% 화면 km를 하나 이상 넣어 주세요.'; return; }
     const files = [...form.photos.files].slice(0, 2);
 
@@ -289,6 +290,7 @@
       localStorage.setItem('saai_last', String(Date.now()));
       form.reset();
       msg.textContent = '받았어요. 고맙습니다.';
+      track('report-sent', '제보 보냄');
     } catch (err) {
       msg.textContent = (err && err.message && /[가-힣]/.test(err.message)) ? err.message : '보내지 못했어요. 숫자를 확인하고 다시 시도해 주세요.';
     } finally {

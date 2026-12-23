@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
 <main>
@@ -98,7 +98,7 @@
 
   <section class="card" id="report">
     <h2>내 차 숫자 보태기</h2>
-    <p class="lead small">출고 때 100% 화면 숫자를 모아 기준값을 더 정확하게 만들 거예요. 보내기 칸은 준비 중이에요.</p>
+    <p class="lead small" id="reportLead">출고 때 100% 화면 숫자를 모아 기준값을 더 정확하게 만들 거예요. 보내기 칸은 준비 중이에요.</p>
     <form id="form" novalidate hidden>
       <div class="grid">
         <label>차종
@@ -152,9 +152,9 @@
   </footer>
 </main>
 
-<script src="data.js?v=16"></script>
-<script src="cases.js?v=16"></script>
-<script src="config.js?v=16"></script>
+<script src="data.js?v=18"></script>
+<script src="cases.js?v=18"></script>
+<script src="config.js?v=18"></script>
 <script>
   (function () { // 방문 통계: 쿠키 없이 방문 수·유입 경로(?ref=)·버튼 누름만 셈
     var c = (window.SAAI_CONFIG || {}).goatcounter;
@@ -167,6 +167,6 @@
   })();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=16"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>
