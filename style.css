@@ -180,7 +180,7 @@ summary { font-size: var(--t-s); color: var(--ink); cursor: pointer; padding: 8p
 .pair .nums { display: grid; grid-template-columns: 1fr 1fr; margin-top: 20px; }
 .pair #rankBox, .pair .cap, .pair .strip { display: block; }
 .pair #rankBox { border-left: var(--line) solid var(--gray2); display: flex; flex-direction: column; justify-content: flex-end; }
-.group { flex: 1; display: flex; align-items: center; justify-content: center; margin: 0; font-size: var(--t-l); line-height: 1.25; word-break: keep-all; opacity: 0; }
+.group { flex: 1; display: flex; align-items: center; justify-content: center; margin: 0; font-size: var(--t-l); line-height: 1.25; white-space: pre-line; word-break: keep-all; opacity: 0; }
 .done .group { opacity: 1; transition: opacity .25s ease-out; animation: hit .32s ease-out; }
 .pair .cap { margin: 8px 0 0; font-size: var(--t-s); color: var(--gray1); }
 .pair .unit { margin-left: 2px; color: var(--ink); }

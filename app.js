@@ -210,8 +210,8 @@
     const per100 = Math.min(100, Math.max(1, Math.round(better / n * 100) + 1)); // 막대의 점 자리에만 씀
     // 등수 대신 묶음으로: 10% 묶음은 30대 이상일 때만(그보다 적으면 두세 대로 갈려서 30% 묶음까지만)
     const ends = n >= 30;
-    const [group, word] = ends && better / n <= .1 ? ['앞에서 10% 안쪽', '아주 좋은 편'] : better / n <= .3 ? ['앞에서 30% 안쪽', '좋은 편']
-      : ends && worse / n <= .1 ? ['뒤에서 10% 안쪽', '많이 떨어진 편'] : worse / n <= .3 ? ['뒤에서 30% 안쪽', '아쉬운 편'] : ['가운데쯤', '보통'];
+    const [group, word] = ends && better / n <= .1 ? ['앞에서\n10% 안쪽', '아주 좋은 편'] : better / n <= .3 ? ['앞에서\n30% 안쪽', '좋은 편']
+      : ends && worse / n <= .1 ? ['뒤에서\n10% 안쪽', '많이 떨어진 편'] : worse / n <= .3 ? ['뒤에서\n30% 안쪽', '아쉬운 편'] : ['가운데쯤', '보통'];
     const med = pool.map(([, q]) => q).sort((a, b) => a - b)[Math.floor(pool.length / 2)];
     return { word, med, rank: per100, group, text: `차주들이 올린 ${n}대와 비교했어요` };
   }
