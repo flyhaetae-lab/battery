@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=31">
+<link rel="stylesheet" href="style.css?v=32">
 </head>
 <body>
 <main>
@@ -40,6 +40,7 @@
         <span class="fl"><label for="pct">배터리 잔량</label><button type="button" class="q" aria-expanded="false" aria-controls="hPct" aria-label="배터리 잔량 설명">?</button></span>
         <div class="numbox"><button type="button" class="step" data-t="pct" data-d="-1" aria-label="1 줄이기">−</button><input type="number" id="pct" inputmode="numeric" min="1" max="100" placeholder="–"><span class="u">%</span><button type="button" class="step" data-t="pct" data-d="1" aria-label="1 늘리기">+</button></div>
       </div>
+      <p class="hint">잔량이 높을 때 넣을수록 정확해요.</p>
       <p class="hint more" id="hPct" hidden>차 화면 배터리 아이콘 옆 숫자예요. km로 보이면 숫자를 한 번 누르세요.</p>
     </div>
 
@@ -88,6 +89,7 @@
         <div><div class="result-num" id="num"><span id="soh">–</span><span class="unit">%</span></div><p class="cap">새 차 대비</p></div>
         <div id="rankBox"><p class="group" id="group"></p><p class="cap">비슷한 거리 탄 차 중</p></div>
       </div>
+      <p class="acc" id="acc"></p>
       <div class="strip" id="strip" aria-hidden="true">
         <div class="lane"><span class="me" id="me">내 차</span></div>
         <div class="ends"><span>앞</span><span>뒤</span></div>
@@ -100,7 +102,7 @@
       <details id="more">
         <summary>자세히</summary>
         <ul class="echo" id="facts"></ul>
-        <p class="fine">화면 숫자로 계산한 값이라 배터리를 직접 잰 결과와 달라요. 기준값이 맞으면 오차는 3%p 안팎이고, 80% 넘게 충전했을 때 가장 정확해요.</p>
+        <p class="fine">화면 숫자로 계산한 값이라 배터리를 직접 잰 결과와 달라요. 3%p보다 더 벌어진 차도 있어요.</p>
       </details>
       <button type="button" class="submit" id="closeResult">닫기</button>
     </div>
@@ -191,9 +193,9 @@
   </footer>
 </main>
 
-<script src="data.js?v=31"></script>
-<script src="cases.js?v=31"></script>
-<script src="config.js?v=31"></script>
+<script src="data.js?v=32"></script>
+<script src="cases.js?v=32"></script>
+<script src="config.js?v=32"></script>
 <script>
   (function () { // 방문 통계: 쿠키 없이 방문 수·유입 경로(?ref=)·버튼 누름, 결과를 본 차의 차종·트림·연도만 셈
     var c = (window.SAAI_CONFIG || {}).goatcounter;
@@ -206,6 +208,6 @@
   })();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=31"></script>
+<script src="app.js?v=32"></script>
 </body>
 </html>

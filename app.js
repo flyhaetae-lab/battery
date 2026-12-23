@@ -176,7 +176,7 @@
     const r = current(), box = $('resultCard');
     const p = parseFloat($('pct').value), k = parseFloat($('km').value);
     const ok = r && r.base && !numMissing();
-    box.classList.toggle('empty', !ok); $('more').hidden = !ok; $('rank').textContent = ''; box.classList.remove('pair'); $('odoAsk').hidden = true;
+    box.classList.toggle('empty', !ok); $('more').hidden = !ok; $('rank').textContent = ''; $('acc').textContent = ''; box.classList.remove('pair'); $('odoAsk').hidden = true;
     if (!ok) { $('verdict').textContent = numMissing() || carMissing(); $('soh').textContent = '–'; return; }
     const full = k / (p / 100), soh = full / r.base * 100;
     $('soh').textContent = soh > 105 ? '100+' : soh.toFixed(0);
@@ -187,13 +187,14 @@
       $('rank').textContent = soh > 103 ? '새 차보다 크게 나왔어요. 트림·휠·연월도 확인해 주세요.' : '너무 낮게 나왔어요. 잔량과 거리를 확인해 주세요.';
     } else {
       const c = compare(r, soh / 100);
+      // 근거: 12-24 적대 검수. 니켈계는 공식 테스트와 맞춰 본 차 10대 중 8대쯤이 3%p 안(국내 53건 중 41건), 인산철과 종류 모르는 트림은 사례 부족
+      $('acc').textContent = r.bat === '니켈계' ? '10대 중 8대쯤은 공식 테스트와 3%p 안이에요' : '공식 테스트와 맞춰 본 사례가 적은 차예요';
       $('verdict').textContent = c.word ? `${c.word}이에요` : '새 차와 비교하면';
       $('rank').textContent = c.text;
       if (c.rank) { box.classList.add('pair'); $('group').textContent = c.group; box.dataset.rank = c.rank; facts.push(['적산 거리', `${Number($('odo').value).toLocaleString('ko-KR')}km`]); }
       else if (r.bat) { $('odoAsk').hidden = false; $('odo2').value = $('odo').value; } // 적산 거리 없이 봤으면 팝업에서 바로 넣게
       if (c.med) facts.push(['비슷한 거리의 보통 값', `${(c.med * 100).toFixed(0)}%`]);
     }
-    if (r.bat === 'LFP') facts.push(['인산철 배터리', '공식 결과와 맞춰 본 사례가 적어요']);
     if (p < 50) facts.push(['참고', '잔량이 낮아 오차가 커요']);
     $('facts').innerHTML = facts.map(([a, b]) => `<li><span>${a}</span>${b}</li>`).join('');
   }

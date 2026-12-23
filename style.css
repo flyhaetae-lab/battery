@@ -194,6 +194,10 @@ summary { font-size: var(--t-s); color: var(--ink); cursor: pointer; padding: 8p
 .pair .rank { font-size: var(--t-s); font-weight: 400; opacity: 0; }
 .pair.done .rank { opacity: .78; }
 
+/* 큰 숫자 아래 오차 한 줄 */
+.acc { margin: 12px 0 0; font-size: var(--t-s); font-weight: 400; opacity: .78; word-break: keep-all; }
+.acc:empty { display: none; }
+
 /* 팝업 안 적산 거리 칸 */
 .odo-ask { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 8px; margin-top: 16px; scroll-margin: 16px; }
 .odo-ask[hidden] { display: none; }
