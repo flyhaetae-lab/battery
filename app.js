@@ -26,7 +26,7 @@
     const c = candidates().filter(r => r.trim === $('trim').value);
     const wheels = c.map(r => r.wheel);
     const prev = $('wheel').value;
-    fill($('wheel'), wheels.length ? wheels.map(w => w ?? '') : [''], w => w ? `${w}인치` : '모름');
+    fill($('wheel'), wheels.length ? wheels.map(w => w ?? '') : [''], w => w ? `${w}인치` : '전체');
     if (wheels.map(String).includes(prev)) $('wheel').value = prev;
     update();
   }
@@ -34,7 +34,7 @@
     const w = $('wheel').value;
     return candidates().find(r => r.trim === $('trim').value && String(r.wheel ?? '') === w);
   }
-  const CONF = { high: '차주 숫자와 맞음', mid: '차주 숫자 몇 건과 맞음', low: '추정, 오차 큼' };
+  const CONF = { high: '차주 값 여러 건과 맞음', mid: '차주 값 몇 건과 맞음' };
 
   function update() {
     const r = current();
@@ -42,13 +42,13 @@
     if (!r || !r.base) {
       box.classList.add('empty');
       $('baseKm').textContent = '?';
-      $('baseNote').textContent = r ? '아직 기준값이 없어요. 아래에 출고 때 숫자를 보태 주세요.' : '차종과 출고 연월을 다시 골라 주세요.';
+      $('baseNote').textContent = !r ? '차종과 출고 연월을 다시 골라 주세요.' : r.pending ? '기준값 확인 중이에요.' : '아직 기준값이 없어요. 차주 값을 모으는 중이에요.';
       $('result').hidden = true;
       return;
     }
     box.classList.remove('empty');
     $('baseKm').textContent = r.base;
-    const src = r.src === 'EPA' ? '미국 EPA 값 환산' : '국내 차주 숫자 중앙값';
+    const src = r.src === 'EPA' ? '출고 당시 미국 EPA 값' : '차주들이 올린 새 차 값';
     $('baseNote').textContent = `새 차 100% 화면 기준 · ${src} · ${CONF[r.conf]}`;
 
     let now = null;
