@@ -191,3 +191,11 @@ summary { font-size: var(--t-s); color: var(--ink); cursor: pointer; padding: 8p
 .ends { display: flex; justify-content: space-between; margin-top: 8px; font-size: var(--t-s); color: var(--gray1); }
 .pair .rank { font-size: var(--t-s); font-weight: 400; opacity: 0; }
 .pair.done .rank { opacity: .78; }
+
+/* 팝업 안 적산 거리 칸 */
+.odo-ask { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 8px; margin-top: 16px; scroll-margin: 16px; }
+.odo-ask[hidden] { display: none; }
+.odo-ask input { min-height: 48px; text-align: center; }
+.odo-ask .u { color: var(--gray1); font-size: var(--t-s); }
+.odo-ask .submit { margin: 0; width: auto; min-height: 48px; padding: 0 16px; white-space: nowrap; }
+.odo-ask:not([hidden]) ~ #closeResult { background: transparent; color: var(--ink); border: var(--line) solid var(--gray2); }

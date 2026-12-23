@@ -176,7 +176,7 @@
     const r = current(), box = $('resultCard');
     const p = parseFloat($('pct').value), k = parseFloat($('km').value);
     const ok = r && r.base && !numMissing();
-    box.classList.toggle('empty', !ok); $('more').hidden = !ok; $('rank').textContent = ''; box.classList.remove('pair');
+    box.classList.toggle('empty', !ok); $('more').hidden = !ok; $('rank').textContent = ''; box.classList.remove('pair'); $('odoAsk').hidden = true;
     if (!ok) { $('verdict').textContent = numMissing() || carMissing(); $('soh').textContent = '–'; return; }
     const full = k / (p / 100), soh = full / r.base * 100;
     $('soh').textContent = soh > 105 ? '100+' : soh.toFixed(0);
@@ -189,7 +189,8 @@
       const c = compare(r, soh / 100);
       $('verdict').textContent = c.word ? `${c.word}이에요` : '새 차와 비교하면';
       $('rank').textContent = c.text;
-      if (c.rank) { box.classList.add('pair'); $('rankNo').textContent = c.rank; }
+      if (c.rank) { box.classList.add('pair'); $('rankNo').textContent = c.rank; facts.push(['적산 거리', `${Number($('odo').value).toLocaleString('ko-KR')}km`]); }
+      else if (r.bat) { $('odoAsk').hidden = false; $('odo2').value = $('odo').value; } // 적산 거리 없이 봤으면 팝업에서 바로 넣게
       if (c.med) facts.push(['비슷한 거리의 보통 값', `${(c.med * 100).toFixed(0)}%`]);
     }
     if (r.bat === 'LFP') facts.push(['인산철 배터리', '공식 결과와 맞춰 본 사례가 적어요']);
@@ -199,8 +200,8 @@
   // 비슷한 적산 거리 사례와 비교: 같은 배터리 종류, ±20,000km(모자라면 ±30,000km), 20건 미만이면 비교 안 함
   function compare(r, me) {
     const odo = parseFloat($('odo').value);
-    if (!(odo > 0)) return { text: '적산 거리를 넣으면 등수도 알려 드려요.' };
     if (!r.bat) return { text: '배터리 종류가 확실하지 않은 트림이라 등수는 없어요.' };
+    if (!(odo > 0)) return { text: '적산 거리를 넣으면 등수도 알려 드려요.' };
     const all = (window.CASES || {})[r.bat] || [];
     let pool = all.filter(([k]) => Math.abs(k - odo) <= 20000);
     if (pool.length < 20) pool = all.filter(([k]) => Math.abs(k - odo) <= 30000);
@@ -214,7 +215,7 @@
   // 결과 팝업: 숫자가 0부터 차오르고, 다 차면 판정과 등수가 나옴
   const behind = () => [...$('result').parentElement.children].filter(x => x !== $('result'));
   let run = 0;
-  function countUp() {
+  function countUp(rankOnly) { // rankOnly: %는 그대로 두고 등수만 차오름
     const me = ++run;
     const el = $('soh'), no = $('rankNo'), card = $('resultCard'), end = el.textContent, to = parseInt(end, 10);
     const rank = card.classList.contains('pair') ? parseInt(no.textContent, 10) : 0;
@@ -225,17 +226,39 @@
     const finish = () => { if (over || me !== run) return; over = true; el.textContent = end; place(rank); card.classList.add('done'); };
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || !(to > 0)) return finish();
     const t0 = performance.now(), ms = 900;
-    el.textContent = '0'; place(1);
+    if (!rankOnly) el.textContent = '0';
+    place(1);
     (function tick(t) {
       if (over || me !== run) return;
       const x = Math.min(1, Math.max(0, (t - t0) / ms));
       if (x >= 1) return finish();
       const e = 1 - Math.pow(1 - x, 3);
-      el.textContent = Math.round(to * e); place(Math.max(1, Math.round(rank * e)));
+      if (!rankOnly) el.textContent = Math.round(to * e);
+      place(Math.max(1, Math.round(rank * e)));
       requestAnimationFrame(tick);
     })(t0);
     setTimeout(finish, ms + 200);
   }
+  // 팝업 안에서 적산 거리를 넣으면 그 자리에서 등수가 나옴
+  $('odoAsk').addEventListener('submit', e => {
+    e.preventDefault();
+    if (!(parseFloat($('odo2').value) > 0)) { $('odo2').focus(); return; }
+    $('odo').value = $('odo2').value; $('odo2').blur(); // 키보드를 내려 결과가 다 보이게
+    render(); update();
+    $('resultCard').scrollTop = 0; $('resultCard').focus({ preventScroll: true });
+    countUp(true);
+    track('result-with-odo', '적산 거리 넣고 결과 보기');
+  });
+  // 휴대폰 키보드가 올라오면 팝업을 남은 화면에 맞추고, 넣는 칸이 보이게 함
+  const vv = window.visualViewport;
+  function fitSheet() {
+    const box = $('result').style;
+    if ($('result').hidden || !vv || vv.scale > 1.01) { box.top = box.height = box.bottom = ''; return; }
+    box.top = `${vv.offsetTop}px`; box.height = `${vv.height}px`; box.bottom = 'auto';
+    if (document.activeElement === $('odo2')) $('odoAsk').scrollIntoView({ block: 'nearest' });
+  }
+  if (vv) { vv.addEventListener('resize', fitSheet); vv.addEventListener('scroll', fitSheet); }
+  $('odo2').addEventListener('focus', () => setTimeout(fitSheet, 300));
   function hideResult() {
     $('result').hidden = true; document.body.classList.remove('locked');
     behind().forEach(x => { x.inert = false; });
@@ -244,14 +267,20 @@
   window.addEventListener('popstate', () => { if (!$('result').hidden) hideResult(); });
   $('closeResult').addEventListener('click', closeResult);
   $('result').addEventListener('click', e => { if (e.target.id === 'result') closeResult(); });
+  // 많이 찾는 차를 알려고 차종·트림·출고 연도만 셈. 잔량·거리·적산 거리·결과는 보내지 않음
+  function trackCar() {
+    const car = `${$('model').value}·${$('trim').value}·${$('year').value}`;
+    setTimeout(() => track('car-' + car, '결과를 본 차'), 1200); // 통계 서버가 1초에 4건까지만 받아서 조금 뒤에 보냄
+  }
   function reveal(kind) {
     $('more').open = false; render();
-    $('result').hidden = false; document.body.classList.add('locked');
+    $('result').hidden = false; document.body.classList.add('locked'); fitSheet();
     behind().forEach(x => { x.inert = true; });
     history.pushState({ result: 1 }, ''); // 휴대폰 '뒤로'를 누르면 페이지를 떠나지 않고 결과만 닫힘
     $('resultCard').focus({ preventScroll: true });
     countUp();
     track('result-' + kind, '결과 보기');
+    trackCar();
     if ($('odo').value) track('result-with-odo', '적산 거리 넣고 결과 보기');
   }
   // 결과가 이상하면(103% 넘거나 60% 아래) 한 번 더 확인
