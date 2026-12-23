@@ -8,8 +8,8 @@
 <meta name="description" content="화면의 충전 %와 주행 가능 거리만 넣으면 테슬라 배터리 상태를 계산해 줍니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=19">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=20">
 </head>
 <body>
 <main>
@@ -18,16 +18,22 @@
     <span class="wordmark" role="img" aria-label="사이"></span>
   </header>
   <h1>테슬라 배터리 열화 확인</h1>
-  <p class="lead">차를 고르고, 차 화면의 숫자 두 개만 넣으세요.</p>
 
-  <section id="calc">
+  <section id="stepCar">
+    <h2><span class="no">1/2</span> 내 차 고르기</h2>
     <div class="grid">
       <label>차종<select id="model"></select></label>
-      <label class="span2">트림<select id="trim" disabled></select></label>
+      <label>트림<select id="trim" disabled></select></label>
       <label>휠 (인치)<select id="wheel" disabled></select></label>
-      <label class="span2">출고 연월<input type="month" id="month" disabled></label>
+      <label>출고 연월<input type="month" id="month" disabled></label>
     </div>
     <p class="hint" id="monthHint"></p>
+    <button type="button" class="submit" id="next" disabled>차종을 골라 주세요</button>
+  </section>
+
+  <section id="calc" hidden>
+    <h2><span class="no">2/2</span> 차 화면 숫자 넣기</h2>
+    <div class="car"><span id="carName"></span><button type="button" class="link" id="back">바꾸기</button></div>
 
     <div class="field">
       <div class="field-head">
@@ -53,11 +59,11 @@
               <rect x="182" y="22" width="30" height="16" rx="3"/><rect x="212" y="27" width="3" height="6" rx="1"/>
             </g>
             <rect x="11" y="25" width="19" height="10" fill="currentColor"/><rect x="185" y="25" width="19" height="10" fill="currentColor"/>
-            <text x="50" y="37" font-size="17" fill="currentColor">80%</text>
-            <text x="224" y="37" font-size="17" fill="currentColor">330 km</text>
+            <text x="50" y="37" font-size="16" fill="currentColor">80%</text>
+            <text x="224" y="37" font-size="16" fill="currentColor">330 km</text>
             <circle cx="68" cy="31" r="15" fill="none" stroke="currentColor" class="dim" stroke-width="2" stroke-dasharray="3 3"/>
             <path d="M108 31 H160" stroke="currentColor" class="dim" stroke-width="2"/><path d="M152 25 L160 31 L152 37" fill="none" stroke="currentColor" class="dim" stroke-width="2"/>
-            <text x="134" y="20" font-size="11" fill="currentColor" class="dim" text-anchor="middle">한 번 누르기</text>
+            <text x="134" y="20" font-size="13" fill="currentColor" class="dim" text-anchor="middle">한 번 누르기</text>
           </svg>
           <figcaption>그림은 설명용이에요. 테슬라 설명서: "표시된 값을 터치합니다. 주행 거리와 남은 배터리 에너지 퍼센트 사이에 전환할 수 있습니다." 컨트롤 → 디스플레이 → 에너지 디스플레이에서도 바꿀 수 있어요. <a href="https://www.tesla.com/ownersmanual/modely/ko_kr/GUID-80B80D48-E3A9-4857-864B-F4CC9B56FD7E.html" target="_blank" rel="noopener" id="manual">설명서 보기</a></figcaption>
         </figure>
@@ -72,16 +78,19 @@
       <p class="hint more" id="hOdo" hidden>차가 지금까지 달린 거리예요. 넣으면 비슷한 거리를 탄 차들 사이에서 몇 등인지 알려 드려요.</p>
     </div>
 
-    <div class="dock" id="dock"><button type="button" class="submit" id="go" disabled>차종을 골라 주세요</button></div>
+    <div class="dock" id="dock"><button type="button" class="submit" id="go" disabled>배터리 잔량을 넣어 주세요</button></div>
     <div id="dockEnd" aria-hidden="true"></div>
   </section>
 
   <section class="result empty" id="result" hidden aria-live="polite">
-    <p class="caption label">배터리 상태 <span id="loss"></span></p>
-    <div class="result-num"><span id="soh">–</span><span class="unit">%</span></div>
-    <p class="caption" id="resultNote"></p>
-    <div class="rank" id="rank" hidden></div>
-    <p class="fine">화면 숫자는 배터리를 직접 잰 값이 아니에요. 기준값이 맞으면 오차는 3%p 안팎이고, 80% 넘게 충전한 상태에서 넣을수록 정확해요. 숫자를 바꾸면 결과도 바로 바뀌어요.</p>
+    <p class="verdict" id="verdict"></p>
+    <div class="result-num" id="num"><span id="soh">–</span><span class="unit">%</span></div>
+    <p class="rank" id="rank"></p>
+    <details id="more">
+      <summary>자세히</summary>
+      <ul class="echo" id="facts"></ul>
+      <p class="fine">화면 숫자로 계산한 값이라 배터리를 직접 잰 결과와 달라요. 기준값이 맞으면 오차는 3%p 안팎이고, 80% 넘게 충전했을 때 가장 정확해요.</p>
+    </details>
   </section>
 
   <div class="sheet" id="check" hidden>
@@ -97,7 +106,8 @@
   </div>
 
   <section class="card" id="report">
-    <h2>내 차 숫자 보태기</h2>
+    <button type="button" class="submit ghost" id="openReport" aria-expanded="false" aria-controls="reportBody">내 차 숫자 보태기</button>
+    <div id="reportBody" hidden>
     <p class="lead small" id="reportLead">출고 때 100% 화면 숫자를 모아 기준값을 더 정확하게 만들 거예요. 보내기 칸은 준비 중이에요.</p>
     <form id="form" novalidate hidden>
       <div class="grid">
@@ -145,16 +155,22 @@
       <button type="submit" class="submit" id="submit">보내기</button>
       <p class="caption" id="formMsg" role="status"></p>
     </form>
+    </div>
   </section>
 
   <footer class="foot">
-    <p class="caption">기준값 출처: 차 출고 당시 미국 EPA 공인값(km 환산)과 차주들이 올린 새 차 100% 화면 값. 2026-12 기준. 등수는 같은 종류 배터리로 비슷한 거리를 탄 사례(20건 이상일 때만)를 100대로 환산한 값이에요. 사례는 차주들이 카페·레딧에 올린 100% 화면 km를 출고 때 값이나 출고 당시 EPA로 나눴어요. 테슬라와 관계없는 개인 채널이 만든 계산기예요.</p>
+    <details>
+      <summary>계산 방법과 출처</summary>
+      <p class="fine">기준값은 차 출고 당시 미국 EPA 공인값(km 환산)과 차주들이 올린 새 차 100% 화면 값이에요(2026-12 기준).</p>
+      <p class="fine">등수는 같은 종류 배터리로 비슷한 거리를 탄 사례를 100대로 환산한 값이고, 사례가 20건 이상일 때만 보여 드려요. 사례는 차주들이 카페·레딧에 올린 100% 화면 km를 출고 때 값이나 출고 당시 EPA로 나눴어요.</p>
+    </details>
+    <p class="fine">테슬라와 관계없는 개인 채널이 만든 계산기예요.</p>
   </footer>
 </main>
 
-<script src="data.js?v=19"></script>
-<script src="cases.js?v=19"></script>
-<script src="config.js?v=19"></script>
+<script src="data.js?v=20"></script>
+<script src="cases.js?v=20"></script>
+<script src="config.js?v=20"></script>
 <script>
   (function () { // 방문 통계: 쿠키 없이 방문 수·유입 경로(?ref=)·버튼 누름만 셈
     var c = (window.SAAI_CONFIG || {}).goatcounter;
@@ -167,6 +183,6 @@
   })();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=19"></script>
+<script src="app.js?v=20"></script>
 </body>
 </html>

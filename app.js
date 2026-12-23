@@ -112,79 +112,81 @@
   $('manual').addEventListener('click', () => track('manual-link', '테슬라 설명서 열기'));
 
   // 버튼: 빠진 칸이 있으면 흐리게 두고 다음에 넣을 칸을 알려 줌
-  function missing() {
+  function carMissing() {
     if (!$('model').value) return '차종을 골라 주세요';
     if (!$('trim').value) return '트림을 골라 주세요';
     if (!wheelOk()) return '휠을 골라 주세요';
     if (!$('month').value) return '출고 연월을 골라 주세요';
+    const r = current();
+    if (!r) return '이 연월에는 이 트림이 없어요';
+    if (!r.base) return r.pending ? '기준값을 확인하고 있는 차예요' : '아직 기준값이 없는 차예요';
+    return '';
+  }
+  function numMissing() {
     const p = parseFloat($('pct').value), k = parseFloat($('km').value);
     if (!(p >= 1 && p <= 100)) return '배터리 잔량을 넣어 주세요';
     if (!(k > 0)) return '주행 가능 거리를 넣어 주세요';
     return '';
   }
+  const carName = () => `${$('model').value} ${$('trim').value}${$('wheel').value ? ' ' + $('wheel').value + '인치' : ''}`;
   let shown = false;
   function update() {
-    const m = missing();
-    $('go').disabled = !!m;
-    $('go').textContent = m || '배터리 상태 보기';
+    const c = carMissing(), n = numMissing();
+    $('next').disabled = !!c; $('next').textContent = c || '다음';
+    $('go').disabled = !!(c || n); $('go').textContent = n || '배터리 상태 보기';
     if (shown) render();
   }
+  // 두 단계: 내 차 고르기 → 숫자 넣기
+  function step(two) {
+    $('stepCar').hidden = two; $('calc').hidden = !two;
+    shown = false; $('result').hidden = true;
+    if (two) $('carName').textContent = `${carName()} · ${fmt($('month').value)}`;
+    window.scrollTo(0, 0);
+  }
+  $('next').addEventListener('click', () => { track('click-next', '차 고르고 다음'); capKm(); step(true); $('back').focus({ preventScroll: true }); });
+  $('back').addEventListener('click', () => { step(false); $('model').focus({ preventScroll: true }); });
 
-  const SRC = { EPA: '출고 당시 미국 EPA 값', '차주': '차주들이 올린 새 차 값' };
-  let lastSoh = null;
+  const SRC = { EPA: '미국 EPA 값', '차주': '차주들이 올린 값' };
+  // 결과는 세 줄: 판정 → % → 등수. 나머지는 '자세히'
   function render() {
-    const r = current(), box = $('result'), nt = $('resultNote');
-    box.classList.add('empty'); $('soh').textContent = '–'; $('loss').textContent = ''; lastSoh = null;
+    const r = current(), box = $('result');
     const p = parseFloat($('pct').value), k = parseFloat($('km').value);
-    if (!r || !r.base) {
-      nt.textContent = !$('month').value ? '차를 끝까지 골라 주세요.' : !r ? '이 출고 연월에는 고른 트림이 없어요. 연월을 다시 골라 주세요.' : r.pending ? '이 차는 기준값을 확인하고 있어요.' : '이 차는 아직 기준값이 없어요.';
-    } else if (!(p >= 1 && p <= 100 && k > 0)) {
-      nt.textContent = '배터리 잔량과 주행 가능 거리를 넣어 주세요.';
+    const ok = r && r.base && !numMissing();
+    box.classList.toggle('empty', !ok); $('more').hidden = !ok; $('rank').textContent = '';
+    if (!ok) { $('verdict').textContent = numMissing() || carMissing(); $('soh').textContent = '–'; return; }
+    const full = k / (p / 100), soh = full / r.base * 100;
+    $('soh').textContent = soh > 105 ? '100+' : soh.toFixed(0);
+    const facts = [['새 차 100%', `${r.base}km (${SRC[r.src]})`], ['지금 100%로 치면', `${Math.round(full)}km`]];
+    if (soh <= 100) facts.push(['열화', `약 ${(100 - soh).toFixed(0)}%`]);
+    if (soh > 103 || soh < 60) {
+      $('verdict').textContent = '숫자를 다시 확인해 주세요';
+      $('rank').textContent = soh > 103 ? '새 차보다 크게 나왔어요. 트림·휠·연월도 확인해 주세요.' : '너무 낮게 나왔어요. 잔량과 거리를 확인해 주세요.';
     } else {
-      const full = k / (p / 100), soh = full / r.base * 100;
-      box.classList.remove('empty');
-      lastSoh = soh;
-      $('soh').textContent = soh > 105 ? '100+' : soh.toFixed(0);
-      if (soh <= 100) $('loss').textContent = `· 열화 약 ${(100 - soh).toFixed(0)}%`;
-      let t = `새 차 100% ${r.base}km 기준(${SRC[r.src]})`;
-      if (p < 100) t += ` · 100%로 치면 ${Math.round(full)}km`;
-      if (soh > 103) t += ' · 기준보다 커요. 트림·휠·연월을 확인해 주세요.';
-      else if (soh < 60) t += ' · 너무 낮아요. 숫자를 확인해 주세요.';
-      else if (p < 50) t += ' · 잔량이 낮을수록 오차가 커요.';
-      nt.textContent = t;
+      const c = compare(r, soh / 100);
+      $('verdict').textContent = c.word ? `${c.word}이에요` : '새 차와 비교하면';
+      $('rank').textContent = c.text;
+      if (c.med) facts.push(['비슷한 거리의 보통 값', `${(c.med * 100).toFixed(0)}%`]);
     }
-    rankIt(r);
+    if (p < 50) facts.push(['참고', '잔량이 낮아 오차가 커요']);
+    $('facts').innerHTML = facts.map(([a, b]) => `<li><span>${a}</span>${b}</li>`).join('');
   }
   // 비슷한 적산 거리 사례와 비교: 같은 배터리 종류, ±20,000km(모자라면 ±30,000km), 20건 미만이면 비교 안 함
-  function rankIt(r) {
-    const box = $('rank'); box.hidden = true; box.innerHTML = '';
+  function compare(r, me) {
     const odo = parseFloat($('odo').value);
-    if (!(odo > 0) || lastSoh == null || !r || !r.bat) {
-      if (odo > 0 && r && r.base && !r.bat) { box.hidden = false; box.innerHTML = '<p class="caption">이 트림은 배터리 종류가 확실하지 않아 다른 차와 비교하지 않아요.</p>'; }
-      return;
-    }
+    if (!(odo > 0)) return { text: '적산 거리를 넣으면 등수도 알려 드려요.' };
+    if (!r.bat) return { text: '배터리 종류가 확실하지 않은 트림이라 등수는 없어요.' };
     const all = (window.CASES || {})[r.bat] || [];
-    let win = 20000, pool = all.filter(([k]) => Math.abs(k - odo) <= win);
-    if (pool.length < 20) { win = 30000; pool = all.filter(([k]) => Math.abs(k - odo) <= win); }
-    box.hidden = false;
-    const kind = r.bat === 'LFP' ? 'LFP(인산철)' : '니켈계';
-    const man = v => String(Math.round(v / 1000) / 10);
-    const range = `${man(Math.max(0, odo - win))}~${man(odo + win)}만 km`;
-    if (pool.length < 20) {
-      box.innerHTML = `<p class="big">비교 자료 부족</p><p class="caption">${kind} 배터리로 ${range}를 탄 사례가 ${pool.length}건뿐이라 등수를 매기지 않아요.</p>`;
-      return;
-    }
-    const me = lastSoh / 100;
+    let pool = all.filter(([k]) => Math.abs(k - odo) <= 20000);
+    if (pool.length < 20) pool = all.filter(([k]) => Math.abs(k - odo) <= 30000);
+    if (pool.length < 20) return { text: '비슷한 거리를 탄 사례가 적어서 등수는 없어요.' };
     const better = pool.filter(([, q]) => q > me).length;
     const per100 = Math.min(100, Math.max(1, Math.round(better / pool.length * 100) + 1));
-    const med = [...pool.map(([, q]) => q)].sort((a, b) => a - b)[Math.floor(pool.length / 2)];
+    const med = pool.map(([, q]) => q).sort((a, b) => a - b)[Math.floor(pool.length / 2)];
     const word = per100 <= 10 ? '아주 좋은 편' : per100 <= 40 ? '좋은 편' : per100 <= 60 ? '보통' : per100 <= 90 ? '아쉬운 편' : '많이 떨어진 편';
-    box.innerHTML = `<p class="caption">비슷한 거리를 탄 차 100대로 치면</p>` +
-      `<p class="big">${per100}등</p>` +
-      `<p class="caption">${word}이에요. 이 거리에서는 보통 ${(med * 100).toFixed(0)}%예요.</p>`;
+    return { word, med, text: `비슷한 거리를 탄 차 100대로 치면 ${per100}등` };
   }
   function reveal(kind) {
-    shown = true; render();
+    shown = true; $('more').open = false; render();
     $('result').hidden = false;
     $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
     track('result-' + kind, '결과 보기');
@@ -201,7 +203,7 @@
           ? `이대로면 배터리 상태가 ${soh.toFixed(0)}%로 새 차보다 좋게 나와요. 트림·휠·출고 연월이나 숫자를 잘못 넣었을 수 있어요.`
           : `이대로면 배터리 상태가 ${soh.toFixed(0)}%로 아주 낮게 나와요. 잔량과 거리를 바꿔 넣었거나 숫자를 잘못 넣었을 수 있어요.`;
         const esc = v => String(v).replace(/[<>&]/g, '');
-        $('checkEcho').innerHTML = [['차', `${$('model').value} ${$('trim').value}${$('wheel').value ? ' ' + $('wheel').value + '인치' : ''}`], ['출고 연월', fmt($('month').value)], ['배터리 잔량', `${p}%`], ['주행 가능 거리', `${k}km`]]
+        $('checkEcho').innerHTML = [['차', carName()], ['출고 연월', fmt($('month').value)], ['배터리 잔량', `${p}%`], ['주행 가능 거리', `${k}km`]]
           .map(([a, b]) => `<li><span>${a}</span>${esc(b)}</li>`).join('');
         $('check').hidden = false; $('fix').focus();
         track('check-popup', '입력 확인 창');
@@ -211,6 +213,12 @@
     reveal('ok');
   }
   $('go').addEventListener('click', go);
+  $('more').addEventListener('toggle', () => { if ($('more').open) track('open-more', '자세히 펼침'); });
+  $('openReport').addEventListener('click', () => {
+    const open = $('reportBody').hidden;
+    $('reportBody').hidden = !open; $('openReport').setAttribute('aria-expanded', String(open));
+    if (open) { track('open-report', '제보 칸 펼침'); $('openReport').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  });
   $('fix').addEventListener('click', () => { $('check').hidden = true; track('check-fix', '확인 창: 고치기'); $('km').focus(); $('km').select(); });
   $('anyway').addEventListener('click', () => { $('check').hidden = true; reveal('anyway'); });
   $('check').addEventListener('click', e => { if (e.target.id === 'check') $('check').hidden = true; });
