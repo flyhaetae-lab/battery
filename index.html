@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <main>
@@ -17,25 +17,62 @@
     <img src="assets/wordmark.png" alt="사이" class="wordmark">
   </header>
   <h1>테슬라 배터리 열화 확인</h1>
-  <p class="lead">충전 %와 주행 가능 거리만 넣으세요.</p>
+  <p class="lead">차를 고르고, 차 화면의 숫자 두 개만 넣으세요.</p>
 
   <section id="calc">
     <div class="grid">
       <label>차종<select id="model"></select></label>
-      <label>출고 연월<input type="month" id="month" min="2016-01" max="2026-12" value="2022-06"></label>
+      <label class="span2">트림<select id="trim"></select></label>
       <label>휠 (인치)<select id="wheel"></select></label>
-      <label class="span3">트림<select id="trim"></select></label>
-      <label>충전 %<input type="number" id="pct" inputmode="numeric" min="20" max="100" value="100"></label>
-      <label class="span2">주행 가능 거리 km<input type="number" id="km" inputmode="numeric" placeholder="예: 382"></label>
+      <label class="span2">출고 연월<input type="month" id="month"></label>
+    </div>
+    <p class="hint" id="monthHint"></p>
+
+    <div class="field">
+      <div class="field-head">
+        <label for="pct">배터리 잔량</label>
+        <div class="numbox"><button type="button" class="step" data-t="pct" data-d="-1" aria-label="1 줄이기">−</button><input type="number" id="pct" inputmode="numeric" min="10" max="100" value="100"><span class="u">%</span><button type="button" class="step" data-t="pct" data-d="1" aria-label="1 늘리기">+</button></div>
+      </div>
+      <input type="range" id="pctR" min="10" max="100" step="1" value="100" aria-label="배터리 잔량 슬라이더">
+      <p class="hint">차 화면 배터리 아이콘 옆 숫자예요. km로 보이면 숫자를 한 번 누르세요.</p>
     </div>
 
-    <div class="result" id="resultBox">
-      <p class="caption label">배터리 상태 <span id="loss"></span></p>
-      <div class="result-num"><span id="soh">–</span><span class="unit">%</span></div>
-      <p class="caption" id="resultNote">새 차 기준 <span id="baseKm">–</span>km</p>
+    <div class="field">
+      <div class="field-head">
+        <label for="km">주행 가능 거리</label>
+        <div class="numbox"><button type="button" class="step" data-t="km" data-d="-1" aria-label="1km 줄이기">−</button><input type="number" id="km" inputmode="numeric" min="0" max="800" placeholder="0"><span class="u">km</span><button type="button" class="step" data-t="km" data-d="1" aria-label="1km 늘리기">+</button></div>
+      </div>
+      <input type="range" id="kmR" min="0" max="700" step="1" value="0" aria-label="주행 가능 거리 슬라이더">
+      <p class="hint">지금 배터리로 더 갈 수 있는 거리예요. %로 보이면 숫자를 한 번 누르세요.</p>
+      <figure class="tapfig">
+        <svg viewBox="0 0 320 64" role="img" aria-label="배터리 아이콘 옆 80%를 누르면 330km로 바뀌는 그림">
+          <g fill="none" stroke="#0B2B2A" stroke-width="2">
+            <rect x="8" y="22" width="30" height="16" rx="3"/><rect x="38" y="27" width="3" height="6" rx="1"/>
+            <rect x="182" y="22" width="30" height="16" rx="3"/><rect x="212" y="27" width="3" height="6" rx="1"/>
+          </g>
+          <rect x="11" y="25" width="19" height="10" fill="#0B2B2A"/><rect x="185" y="25" width="19" height="10" fill="#0B2B2A"/>
+          <text x="50" y="37" font-size="17" fill="#0B2B2A">80%</text>
+          <text x="224" y="37" font-size="17" fill="#0B2B2A">330 km</text>
+          <circle cx="68" cy="31" r="15" fill="none" stroke="#788483" stroke-width="2" stroke-dasharray="3 3"/>
+          <path d="M108 31 H160" stroke="#788483" stroke-width="2"/><path d="M152 25 L160 31 L152 37" fill="none" stroke="#788483" stroke-width="2"/>
+          <text x="134" y="20" font-size="11" fill="#788483" text-anchor="middle">한 번 누르기</text>
+        </svg>
+        <figcaption>그림은 설명용이에요. 테슬라 설명서: "표시된 값을 터치합니다. 주행 거리와 남은 배터리 에너지 퍼센트 사이에 전환할 수 있습니다." 컨트롤 → 디스플레이 → 에너지 디스플레이에서도 바꿀 수 있어요. <a href="https://www.tesla.com/ownersmanual/modely/ko_kr/GUID-80B80D48-E3A9-4857-864B-F4CC9B56FD7E.html" target="_blank" rel="noopener">설명서 보기</a></figcaption>
+      </figure>
     </div>
-    <p class="fine">화면 숫자는 배터리를 직접 잰 값이 아니에요. 기준값이 맞으면 오차는 3%p 안팎이고, 80% 넘게 충전한 상태에서 넣을수록 정확해요.</p>
+
+    <button type="button" class="submit" id="go">배터리 상태 보기</button>
   </section>
+
+  <div class="sheet" id="sheet" hidden>
+    <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <p class="caption label" id="sheetTitle">배터리 상태 <span id="loss"></span></p>
+      <div class="result-num"><span id="soh">–</span><span class="unit">%</span></div>
+      <p class="caption" id="resultNote"></p>
+      <p class="fine">화면 숫자는 배터리를 직접 잰 값이 아니에요. 기준값이 맞으면 오차는 3%p 안팎이고, 80% 넘게 충전한 상태에서 넣을수록 정확해요.</p>
+      <button type="button" class="submit ghost" id="close">닫기</button>
+    </div>
+  </div>
 
   <section class="card" id="report">
     <h2>내 차 숫자 보태기</h2>
@@ -93,9 +130,9 @@
   </footer>
 </main>
 
-<script src="data.js?v=5"></script>
-<script src="config.js?v=5"></script>
+<script src="data.js?v=8"></script>
+<script src="config.js?v=8"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

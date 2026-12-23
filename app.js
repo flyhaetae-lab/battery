@@ -8,59 +8,101 @@
   fill($('model'), models);
   fill($('rModel'), [...models, '그 밖의 차']);
 
-  function candidates() {
-    const m = $('model').value, ym = $('month').value;
-    return rows.filter(r => r.model === m && (!ym || (r.from <= ym && ym <= r.to)));
-  }
+  const ym = d => d.slice(0, 7);
+  const fmt = v => `${v.slice(0, 4)}년 ${Number(v.slice(5, 7))}월`;
+  const byModel = () => rows.filter(r => r.model === $('model').value);
+  const byTrim = () => byModel().filter(r => r.trim === $('trim').value);
+  const byWheel = () => {
+    const w = $('wheel').value;
+    return byTrim().filter(r => r.wheel == null || w === '' || String(r.wheel) === w);
+  };
+  const NOW = '2026-12';
+
   function refreshTrims() {
-    const trims = [...new Set(candidates().map(r => r.trim))];
+    const trims = [...new Set(byModel().map(r => r.trim))];
     const prev = $('trim').value;
-    fill($('trim'), trims.length ? trims : ['이 연월엔 기록 없음']);
+    fill($('trim'), trims);
     if (trims.includes(prev)) $('trim').value = prev;
     refreshWheels();
   }
   function refreshWheels() {
-    const wheels = candidates().filter(r => r.trim === $('trim').value).map(r => r.wheel);
+    const ws = [...new Set(byTrim().map(r => r.wheel).filter(w => w != null))].sort((a, b) => a - b);
     const prev = $('wheel').value;
-    fill($('wheel'), wheels.length ? wheels.map(w => w ?? '') : [''], w => w ? String(w) : "전체");
-    if (wheels.map(String).includes(prev)) $('wheel').value = prev;
-    update();
+    fill($('wheel'), ws.length ? ws.map(String) : [''], w => w || '전체');
+    if (ws.map(String).includes(prev)) $('wheel').value = prev;
+    refreshMonth();
+  }
+  function refreshMonth() {
+    const rs = byWheel();
+    const m = $('month');
+    if (!rs.length) { m.min = m.max = ''; $('monthHint').textContent = ''; return; }
+    const lo = rs.map(r => r.from).sort()[0];
+    const hiRaw = rs.map(r => r.to).sort().slice(-1)[0];
+    const hi = hiRaw > NOW ? NOW : hiRaw;
+    m.min = lo; m.max = hi;
+    if (!m.value || m.value < lo || m.value > hi) m.value = hi;
+    $('monthHint').textContent = `이 트림은 ${fmt(lo)} ~ ${hiRaw > NOW ? '지금' : fmt(hi)} 출고분이 있어요.`;
   }
   function current() {
-    const w = $('wheel').value;
-    return candidates().find(r => r.trim === $('trim').value && String(r.wheel ?? '') === w);
+    const v = $('month').value;
+    return byWheel().find(r => r.from <= v && v <= r.to);
   }
-  const SRC = { EPA: '출고 당시 미국 EPA 값', '차주': '차주들이 올린 새 차 값' };
 
-  function update() {
-    const r = current();
-    const box = $('resultBox'), note = $('resultNote');
-    box.classList.add('empty');
-    $('soh').textContent = '–';
-    $('loss').textContent = '';
-    if (!r || !r.base) {
-      note.textContent = !r ? '차종과 출고 연월을 다시 골라 주세요.' : r.pending ? '이 차는 기준값 확인 중이에요.' : '이 차는 아직 기준값이 없어요.';
-      return;
-    }
-    const base = `새 차 100% ${r.base}km 기준 · ${SRC[r.src]}`;
-    const p = parseFloat($('pct').value), k = parseFloat($('km').value);
-    if (!(p >= 20 && p <= 100 && k > 0)) { note.textContent = base; return; }
-    const full = k / (p / 100);
-    const soh = full / r.base * 100;
-    box.classList.remove('empty');
-    $('soh').textContent = soh > 105 ? '100+' : soh.toFixed(0);
-    if (soh <= 100) $('loss').textContent = `· 열화 약 ${(100 - soh).toFixed(0)}%`;
-    let extra = p < 100 ? ` · 100%로 치면 ${Math.round(full)}km` : '';
-    if (soh > 105) extra += ' · 기준보다 커요. 연월·트림·휠을 확인해 주세요.';
-    else if (soh < 60) extra += ' · 너무 낮아요. 숫자를 확인해 주세요.';
-    note.textContent = base + extra;
+  // 숫자 칸 ↔ 슬라이더 ↔ ± 버튼
+  function link(id, lo, hi) {
+    const n = $(id), r = $(id + 'R');
+    const clamp = v => Math.max(lo, Math.min(hi, v));
+    n.addEventListener('input', () => { const v = parseInt(n.value, 10); if (!isNaN(v)) r.value = clamp(v); });
+    n.addEventListener('change', () => { const v = parseInt(n.value, 10); if (!isNaN(v)) n.value = clamp(v); });
+    r.addEventListener('input', () => { n.value = r.value; });
+    return v => { const x = clamp((parseInt(n.value, 10) || 0) + v); n.value = x; r.value = x; };
   }
+  const bump = { pct: link('pct', 10, 100), km: link('km', 0, 700) };
+  document.querySelectorAll('.step').forEach(b => {
+    let t1, t2;
+    const stop = () => { clearTimeout(t1); clearInterval(t2); };
+    b.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      const f = () => bump[b.dataset.t](Number(b.dataset.d));
+      f();
+      t1 = setTimeout(() => { t2 = setInterval(f, 70); }, 400); // 꾹 누르면 빠르게
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, stop));
+  });
+
+  const SRC = { EPA: '출고 당시 미국 EPA 값', '차주': '차주들이 올린 새 차 값' };
+  function show() {
+    const r = current();
+    const card = document.querySelector('.sheet-card'), note = $('resultNote');
+    card.classList.add('empty'); $('soh').textContent = '–'; $('loss').textContent = '';
+    const p = parseFloat($('pct').value), k = parseFloat($('km').value);
+    if (!r || !r.base) {
+      note.textContent = !r ? '이 출고 연월에는 고른 트림이 없어요. 연월을 다시 골라 주세요.' : r.pending ? '이 차는 기준값을 확인하고 있어요.' : '이 차는 아직 기준값이 없어요.';
+    } else if (!(p >= 10 && p <= 100 && k > 0)) {
+      note.textContent = '배터리 잔량과 주행 가능 거리를 넣어 주세요.';
+    } else {
+      const full = k / (p / 100), soh = full / r.base * 100;
+      card.classList.remove('empty');
+      $('soh').textContent = soh > 105 ? '100+' : soh.toFixed(0);
+      if (soh <= 100) $('loss').textContent = `· 열화 약 ${(100 - soh).toFixed(0)}%`;
+      let t = `새 차 100% ${r.base}km 기준(${SRC[r.src]})`;
+      if (p < 100) t += ` · 100%로 치면 ${Math.round(full)}km`;
+      if (soh > 105) t += ' · 기준보다 커요. 트림·휠·연월을 확인해 주세요.';
+      else if (soh < 60) t += ' · 너무 낮아요. 숫자를 확인해 주세요.';
+      note.textContent = t;
+    }
+    $('sheet').hidden = false;
+    $('close').focus();
+  }
+  const hide = () => { $('sheet').hidden = true; $('go').focus(); };
+  $('go').addEventListener('click', show);
+  $('close').addEventListener('click', hide);
+  $('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') hide(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sheet').hidden) hide(); });
 
   $('model').addEventListener('change', refreshTrims);
-  $('month').addEventListener('change', refreshTrims);
   $('trim').addEventListener('change', refreshWheels);
-  $('wheel').addEventListener('change', update);
-  ['pct', 'km'].forEach(id => $(id).addEventListener('input', update));
+  $('wheel').addEventListener('change', refreshMonth);
   refreshTrims();
 
   // ---------- 제보 ----------
