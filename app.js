@@ -124,7 +124,7 @@
     const word = per100 <= 10 ? '아주 좋은 편' : per100 <= 40 ? '좋은 편' : per100 <= 60 ? '보통' : per100 <= 90 ? '아쉬운 편' : '많이 떨어진 편';
     box.innerHTML = `<p class="caption">${range}를 탄 ${kind} 차 ${pool.length}대 중</p>` +
       `<p class="big">${rank}등 · 100대로 치면 ${per100}등</p>` +
-      `<p class="caption">${word}이에요. 이 구간 가운데 값은 ${(med * 100).toFixed(0)}%예요. 비교한 숫자는 차주들이 카페·레딧에 올린 화면 값(지금 100% ÷ 출고 때 100%)이에요.</p>`;
+      `<p class="caption">${word}이에요. 이 구간 가운데 값은 ${(med * 100).toFixed(0)}%예요. 비교한 숫자는 차주들이 카페·레딧에 올린 100% 화면 km를 출고 때 값이나 출고 당시 EPA로 나눈 거예요.</p>`;
   }
   const hide = () => { $('sheet').hidden = true; $('go').focus(); };
   $('go').addEventListener('click', show);
