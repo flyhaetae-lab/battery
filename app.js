@@ -74,7 +74,7 @@
   function show() {
     const r = current();
     const card = document.querySelector('.sheet-card'), note = $('resultNote');
-    card.classList.add('empty'); $('soh').textContent = '–'; $('loss').textContent = '';
+    card.classList.add('empty'); $('soh').textContent = '–'; $('loss').textContent = ''; lastSoh = null;
     const p = parseFloat($('pct').value), k = parseFloat($('km').value);
     if (!r || !r.base) {
       note.textContent = !r ? '이 출고 연월에는 고른 트림이 없어요. 연월을 다시 골라 주세요.' : r.pending ? '이 차는 기준값을 확인하고 있어요.' : '이 차는 아직 기준값이 없어요.';
@@ -83,6 +83,7 @@
     } else {
       const full = k / (p / 100), soh = full / r.base * 100;
       card.classList.remove('empty');
+      lastSoh = soh;
       $('soh').textContent = soh > 105 ? '100+' : soh.toFixed(0);
       if (soh <= 100) $('loss').textContent = `· 열화 약 ${(100 - soh).toFixed(0)}%`;
       let t = `새 차 100% ${r.base}km 기준(${SRC[r.src]})`;
@@ -91,8 +92,39 @@
       else if (soh < 60) t += ' · 너무 낮아요. 숫자를 확인해 주세요.';
       note.textContent = t;
     }
+    rankIt(r);
     $('sheet').hidden = false;
     $('close').focus();
+  }
+  // 비슷한 적산 거리 사례와 비교: 같은 배터리 종류, ±20,000km(모자라면 ±30,000km), 20건 미만이면 비교 안 함
+  let lastSoh = null;
+  function rankIt(r) {
+    const box = $('rank'); box.hidden = true; box.innerHTML = '';
+    const odo = parseFloat($('odo').value);
+    if (!(odo > 0) || lastSoh == null || !r || !r.bat) {
+      if (odo > 0 && r && r.base && !r.bat) { box.hidden = false; box.innerHTML = '<p class="caption">이 트림은 배터리 종류가 확실하지 않아 다른 차와 비교하지 않아요.</p>'; }
+      return;
+    }
+    const all = (window.CASES || {})[r.bat] || [];
+    let win = 20000, pool = all.filter(([k]) => Math.abs(k - odo) <= win);
+    if (pool.length < 20) { win = 30000; pool = all.filter(([k]) => Math.abs(k - odo) <= win); }
+    box.hidden = false;
+    const kind = r.bat === 'LFP' ? 'LFP(인산철)' : '니켈계';
+    const man = v => String(Math.round(v / 1000) / 10);
+    const range = `${man(Math.max(0, odo - win))}~${man(odo + win)}만 km`;
+    if (pool.length < 20) {
+      box.innerHTML = `<p class="big">비교 자료 부족</p><p class="caption">${kind} 배터리로 ${range}를 탄 사례가 ${pool.length}건뿐이라 등수를 매기지 않아요.</p>`;
+      return;
+    }
+    const me = lastSoh / 100;
+    const better = pool.filter(([, q]) => q > me).length;
+    const rank = better + 1;
+    const per100 = Math.min(100, Math.max(1, Math.round(better / pool.length * 100) + 1));
+    const med = [...pool.map(([, q]) => q)].sort((a, b) => a - b)[Math.floor(pool.length / 2)];
+    const word = per100 <= 10 ? '아주 좋은 편' : per100 <= 40 ? '좋은 편' : per100 <= 60 ? '보통' : per100 <= 90 ? '아쉬운 편' : '많이 떨어진 편';
+    box.innerHTML = `<p class="caption">${range}를 탄 ${kind} 차 ${pool.length}대 중</p>` +
+      `<p class="big">${rank}등 · 100대로 치면 ${per100}등</p>` +
+      `<p class="caption">${word}이에요. 이 구간 가운데 값은 ${(med * 100).toFixed(0)}%예요. 비교한 숫자는 차주들이 카페·레딧에 올린 화면 값(지금 100% ÷ 출고 때 100%)이에요.</p>`;
   }
   const hide = () => { $('sheet').hidden = true; $('go').focus(); };
   $('go').addEventListener('click', show);

@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <main>
@@ -61,6 +61,12 @@
       </figure>
     </div>
 
+    <div class="field odo">
+      <label for="odo">적산 거리 <span class="opt">(선택)</span></label>
+      <div class="numbox"><input type="number" id="odo" inputmode="numeric" min="0" max="500000" placeholder="예: 45000"><span class="u">km</span></div>
+    </div>
+    <p class="hint">넣으면 비슷한 거리를 탄 차들 사이에서 몇 등인지 알려 드려요.</p>
+
     <button type="button" class="submit" id="go">배터리 상태 보기</button>
   </section>
 
@@ -69,6 +75,7 @@
       <p class="caption label" id="sheetTitle">배터리 상태 <span id="loss"></span></p>
       <div class="result-num"><span id="soh">–</span><span class="unit">%</span></div>
       <p class="caption" id="resultNote"></p>
+      <div class="rank" id="rank" hidden></div>
       <p class="fine">화면 숫자는 배터리를 직접 잰 값이 아니에요. 기준값이 맞으면 오차는 3%p 안팎이고, 80% 넘게 충전한 상태에서 넣을수록 정확해요.</p>
       <button type="button" class="submit ghost" id="close">닫기</button>
     </div>
@@ -130,9 +137,10 @@
   </footer>
 </main>
 
-<script src="data.js?v=8"></script>
-<script src="config.js?v=8"></script>
+<script src="data.js?v=9"></script>
+<script src="cases.js?v=9"></script>
+<script src="config.js?v=9"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

@@ -86,3 +86,12 @@ input[type=month] { padding-right: 6px; }
 .tapfig svg { display: block; width: 100%; max-width: 320px; height: auto; font-family: inherit; font-weight: 700; }
 .tapfig figcaption { margin-top: 4px; color: var(--gray1); font-size: 11px; line-height: 1.45; }
 .tapfig a { color: var(--ink); }
+
+.field.odo { display: flex; justify-content: space-between; align-items: center; }
+.field.odo label { font-size: 15px; color: var(--ink); }
+.field.odo .numbox input { width: 120px; }
+.opt { color: var(--gray1); font-size: 12px; }
+.rank { margin-top: 16px; padding-top: 16px; border-top: var(--line) solid var(--gray2); }
+.rank .big { font-size: 28px; line-height: 1.2; }
+.rank .caption { margin-top: 4px; font-size: 13px; }
+.field.odo label { flex-direction: row; align-items: baseline; gap: 4px; }
