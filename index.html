@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="style.css?v=25">
 </head>
 <body>
 <main>
@@ -41,7 +41,6 @@
         <div class="numbox"><button type="button" class="step" data-t="pct" data-d="-1" aria-label="1 줄이기">−</button><input type="number" id="pct" inputmode="numeric" min="1" max="100" placeholder="–"><span class="u">%</span><button type="button" class="step" data-t="pct" data-d="1" aria-label="1 늘리기">+</button></div>
       </div>
       <p class="hint more" id="hPct" hidden>차 화면 배터리 아이콘 옆 숫자예요. km로 보이면 숫자를 한 번 누르세요.</p>
-      <input type="range" id="pctR" class="untouched" min="1" max="100" step="1" value="80" aria-label="배터리 잔량 슬라이더">
     </div>
 
     <div class="field">
@@ -85,7 +84,14 @@
   <div class="sheet pop" id="result" hidden>
     <div class="sheet-card result empty" id="resultCard" role="dialog" aria-modal="true" aria-labelledby="verdict" tabindex="-1">
       <p class="verdict" id="verdict"></p>
-      <div class="result-num" id="num"><span id="soh">–</span><span class="unit">%</span></div>
+      <div class="nums">
+        <div><div class="result-num" id="num"><span id="soh">–</span><span class="unit">%</span></div><p class="cap">새 차 대비</p></div>
+        <div id="rankBox"><div class="result-num"><span id="rankNo"></span><span class="unit">등</span></div><p class="cap">100대 중</p></div>
+      </div>
+      <div class="strip" id="strip" aria-hidden="true">
+        <div class="lane"><span class="me" id="me">내 차</span></div>
+        <div class="ends"><span>1등</span><span>100등</span></div>
+      </div>
       <p class="rank" id="rank"></p>
       <details id="more">
         <summary>자세히</summary>
@@ -172,9 +178,9 @@
   </footer>
 </main>
 
-<script src="data.js?v=24"></script>
-<script src="cases.js?v=24"></script>
-<script src="config.js?v=24"></script>
+<script src="data.js?v=25"></script>
+<script src="cases.js?v=25"></script>
+<script src="config.js?v=25"></script>
 <script>
   (function () { // 방문 통계: 쿠키 없이 방문 수·유입 경로(?ref=)·버튼 누름만 셈
     var c = (window.SAAI_CONFIG || {}).goatcounter;
@@ -187,6 +193,6 @@
   })();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=24"></script>
+<script src="app.js?v=25"></script>
 </body>
 </html>

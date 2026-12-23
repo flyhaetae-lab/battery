@@ -86,13 +86,12 @@
     return v ? byWheel().find(r => r.from <= v && v <= r.to) : undefined;
   }
 
-  // 잔량: 숫자 칸 ↔ 슬라이더 ↔ ±. 거리: 숫자 칸 ↔ ± (1km씩, 꾹 누르면 빠르게)
+  // 잔량: 숫자 칸 ↔ ±. 거리: 숫자 칸 ↔ ± (1km씩, 꾹 누르면 빠르게)
   let kmMax = 700;
   const lim = { pct: [1, () => 100], km: [0, () => kmMax] };
   const clamp = (id, v) => Math.max(lim[id][0], Math.min(lim[id][1](), v));
-  function setVal(id, v) { $(id).value = v; if (id === 'pct') { $('pctR').value = v; $('pctR').classList.remove('untouched'); capKm(); } update(); }
-  $('pct').addEventListener('input', () => { const v = parseInt($('pct').value, 10); if (!isNaN(v)) { $('pctR').value = clamp('pct', v); $('pctR').classList.remove('untouched'); } capKm(); update(); });
-  $('pctR').addEventListener('input', () => setVal('pct', $('pctR').value));
+  function setVal(id, v) { $(id).value = v; if (id === 'pct') capKm(); update(); }
+  $('pct').addEventListener('input', () => { capKm(); update(); });
   ['pct', 'km'].forEach(id => $(id).addEventListener('change', () => {
     const v = parseInt($(id).value, 10);
     if (isNaN(v)) return update();
@@ -177,7 +176,7 @@
     const r = current(), box = $('resultCard');
     const p = parseFloat($('pct').value), k = parseFloat($('km').value);
     const ok = r && r.base && !numMissing();
-    box.classList.toggle('empty', !ok); $('more').hidden = !ok; $('rank').textContent = '';
+    box.classList.toggle('empty', !ok); $('more').hidden = !ok; $('rank').textContent = ''; box.classList.remove('pair');
     if (!ok) { $('verdict').textContent = numMissing() || carMissing(); $('soh').textContent = '–'; return; }
     const full = k / (p / 100), soh = full / r.base * 100;
     $('soh').textContent = soh > 105 ? '100+' : soh.toFixed(0);
@@ -190,6 +189,7 @@
       const c = compare(r, soh / 100);
       $('verdict').textContent = c.word ? `${c.word}이에요` : '새 차와 비교하면';
       $('rank').textContent = c.text;
+      if (c.rank) { box.classList.add('pair'); $('rankNo').textContent = c.rank; }
       if (c.med) facts.push(['비슷한 거리의 보통 값', `${(c.med * 100).toFixed(0)}%`]);
     }
     if (r.bat === 'LFP') facts.push(['인산철 배터리', '공식 결과와 맞춰 본 사례가 적어요']);
@@ -209,26 +209,29 @@
     const per100 = Math.min(100, Math.max(1, Math.round(better / pool.length * 100) + 1));
     const med = pool.map(([, q]) => q).sort((a, b) => a - b)[Math.floor(pool.length / 2)];
     const word = per100 <= 10 ? '아주 좋은 편' : per100 <= 40 ? '좋은 편' : per100 <= 60 ? '보통' : per100 <= 90 ? '아쉬운 편' : '많이 떨어진 편';
-    return { word, med, text: `비슷한 거리를 탄 차 100대로 치면 ${per100}등` };
+    return { word, med, rank: per100, text: '비슷한 거리 탄 차 기준, 100대로 환산' };
   }
   // 결과 팝업: 숫자가 0부터 차오르고, 다 차면 판정과 등수가 나옴
   const behind = () => [...$('result').parentElement.children].filter(x => x !== $('result'));
   let run = 0;
   function countUp() {
     const me = ++run;
-    const el = $('soh'), card = $('resultCard'), end = el.textContent, to = parseInt(end, 10);
+    const el = $('soh'), no = $('rankNo'), card = $('resultCard'), end = el.textContent, to = parseInt(end, 10);
+    const rank = card.classList.contains('pair') ? parseInt(no.textContent, 10) : 0;
+    const place = v => { if (rank) { no.textContent = v; $('me').style.left = `${v}%`; } }; // 막대: 왼쪽 끝 1등, 오른쪽 끝 100등
     card.classList.remove('done');
-    el.style.minWidth = ''; el.style.minWidth = `${el.offsetWidth}px`; // 자릿수가 늘 때 흔들리지 않게
+    [el, no].forEach(x => { x.style.minWidth = ''; x.style.minWidth = `${x.offsetWidth}px`; }); // 자릿수가 늘 때 흔들리지 않게
     let over = false;
-    const finish = () => { if (over || me !== run) return; over = true; el.textContent = end; card.classList.add('done'); };
+    const finish = () => { if (over || me !== run) return; over = true; el.textContent = end; place(rank); card.classList.add('done'); };
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || !(to > 0)) return finish();
     const t0 = performance.now(), ms = 900;
-    el.textContent = '0';
+    el.textContent = '0'; place(1);
     (function tick(t) {
       if (over || me !== run) return;
       const x = Math.min(1, Math.max(0, (t - t0) / ms));
       if (x >= 1) return finish();
-      el.textContent = Math.round(to * (1 - Math.pow(1 - x, 3)));
+      const e = 1 - Math.pow(1 - x, 3);
+      el.textContent = Math.round(to * e); place(Math.max(1, Math.round(rank * e)));
       requestAnimationFrame(tick);
     })(t0);
     setTimeout(finish, ms + 200);
