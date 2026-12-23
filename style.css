@@ -158,7 +158,7 @@ summary { font-size: var(--t-s); color: var(--ink); cursor: pointer; padding: 8p
 .sheet.pop { align-items: center; padding: 20px; animation: dim .2s ease-out; }
 .sheet.pop .sheet-card { border-radius: var(--r-lg); padding: 32px 24px 24px; text-align: center; max-width: 440px; max-height: 100%; overflow-y: auto; overscroll-behavior: contain;
   animation: pop .38s cubic-bezier(.2, 1.5, .4, 1); }
-#soh, #rankNo { display: inline-block; text-align: center; }
+#soh { display: inline-block; text-align: center; }
 .sheet.pop .sheet-card:focus { outline: none; }
 .result .result-num { white-space: nowrap; }
 .result .verdict, .result .rank { word-break: keep-all; }
@@ -173,13 +173,15 @@ summary { font-size: var(--t-s); color: var(--ink); cursor: pointer; padding: 8p
 @keyframes hit { 40% { transform: scale(1.08); } }
 @media (prefers-reduced-motion: reduce) { .sheet.pop, .sheet.pop .sheet-card, .result.done .result-num { animation: none; } .result * { transition: none !important; } }
 
-/* 두 숫자 나란히: 새 차 대비 %와 100대 중 등수를 같은 크기로. 이때 라임은 막대의 '내 차' 한 곳으로 옮김 */
+/* 나란히: 새 차 대비 %와 비슷한 거리 탄 차 중 묶음. 이때 라임은 막대의 '내 차' 한 곳으로 옮김 */
 .nums { display: flex; justify-content: center; }
 .cap, #rankBox, .strip { display: none; }
 .pair { --t-xl: clamp(52px, 17vw, 76px); }
 .pair .nums { display: grid; grid-template-columns: 1fr 1fr; margin-top: 20px; }
 .pair #rankBox, .pair .cap, .pair .strip { display: block; }
-.pair #rankBox { border-left: var(--line) solid var(--gray2); }
+.pair #rankBox { border-left: var(--line) solid var(--gray2); display: flex; flex-direction: column; justify-content: flex-end; }
+.group { flex: 1; display: flex; align-items: center; justify-content: center; margin: 0; font-size: var(--t-l); line-height: 1.25; word-break: keep-all; opacity: 0; }
+.done .group { opacity: 1; transition: opacity .25s ease-out; animation: hit .32s ease-out; }
 .pair .cap { margin: 8px 0 0; font-size: var(--t-s); color: var(--gray1); }
 .pair .unit { margin-left: 2px; color: var(--ink); }
 .result.pair:not(.empty) #soh, .result.pair.done:not(.empty) #soh { background: none; color: var(--ink); padding: 0; }

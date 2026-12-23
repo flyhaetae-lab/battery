@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=28">
+<link rel="stylesheet" href="style.css?v=29">
 </head>
 <body>
 <main>
@@ -74,7 +74,7 @@
         <span class="fl"><label for="odo">적산 거리 <span class="opt">(선택)</span></label><button type="button" class="q" aria-expanded="false" aria-controls="hOdo" aria-label="적산 거리 설명">?</button></span>
         <div class="numbox"><input type="number" id="odo" class="wide" inputmode="numeric" min="0" max="500000" placeholder="–"><span class="u">km</span></div>
       </div>
-      <p class="hint more" id="hOdo" hidden>차가 지금까지 달린 거리예요. 넣으면 비슷한 거리를 탄 차들 사이에서 몇 등인지 알려 드려요.</p>
+      <p class="hint more" id="hOdo" hidden>차가 지금까지 달린 거리예요. 넣으면 비슷한 거리를 탄 차들 사이에서 어디쯤인지 알려 드려요.</p>
     </div>
 
     <div class="dock" id="dock"><button type="button" class="submit" id="go" disabled>배터리 잔량을 넣어 주세요</button></div>
@@ -86,16 +86,16 @@
       <p class="verdict" id="verdict"></p>
       <div class="nums">
         <div><div class="result-num" id="num"><span id="soh">–</span><span class="unit">%</span></div><p class="cap">새 차 대비</p></div>
-        <div id="rankBox"><div class="result-num"><span id="rankNo"></span><span class="unit">등</span></div><p class="cap">100대 중</p></div>
+        <div id="rankBox"><p class="group" id="group"></p><p class="cap">비슷한 거리 탄 차 중</p></div>
       </div>
       <div class="strip" id="strip" aria-hidden="true">
         <div class="lane"><span class="me" id="me">내 차</span></div>
-        <div class="ends"><span>1등</span><span>100등</span></div>
+        <div class="ends"><span>앞</span><span>뒤</span></div>
       </div>
       <p class="rank" id="rank"></p>
       <form class="odo-ask" id="odoAsk" novalidate hidden>
         <input type="number" id="odo2" inputmode="numeric" enterkeyhint="done" min="0" max="500000" placeholder="적산 거리" aria-label="적산 거리"><span class="u">km</span>
-        <button type="submit" class="submit">등수 보기</button>
+        <button type="submit" class="submit">비교하기</button>
       </form>
       <details id="more">
         <summary>자세히</summary>
@@ -184,16 +184,16 @@
     <details>
       <summary>계산 방법과 출처</summary>
       <p class="fine">기준값은 차 출고 당시 미국 EPA 공인값(km 환산)이에요. EPA 값이 없거나 국내 차 화면과 뚜렷이 다른 차만 차주들이 올린 새 차 100% 화면 값을 써요(2026-12 기준).</p>
-      <p class="fine">등수는 같은 종류 배터리로 비슷한 거리를 탄 사례를 100대로 환산한 값이고, 사례가 20건 이상일 때만 보여 드려요. 사례는 차주들이 카페·레딧에 올린 100% 화면 km를 출고 때 값이나 출고 당시 EPA로 나눴어요.</p>
+      <p class="fine">비교는 같은 종류 배터리로 비슷한 거리를 탄 사례가 20건 이상일 때만 보여 드려요. 배터리 오류나 교체 전 값이라고 적힌 차는 뺐어요. 사례는 차주들이 카페·레딧에 올린 100% 화면 km를 출고 때 값이나 출고 당시 EPA로 나눴어요.</p>
     </details>
     <p class="fine">테슬라와 관계없는 개인 채널이 만든 계산기예요.</p>
     <p class="fine">방문 통계(GoatCounter)로 방문 정보와 누른 버튼, 결과를 본 차의 차종·트림·출고 연도를 이름 없이 세요. 계산기에 넣은 숫자와 결과는 보내지 않아요.</p>
   </footer>
 </main>
 
-<script src="data.js?v=28"></script>
-<script src="cases.js?v=28"></script>
-<script src="config.js?v=28"></script>
+<script src="data.js?v=29"></script>
+<script src="cases.js?v=29"></script>
+<script src="config.js?v=29"></script>
 <script>
   (function () { // 방문 통계: 쿠키 없이 방문 수·유입 경로(?ref=)·버튼 누름, 결과를 본 차의 차종·트림·연도만 셈
     var c = (window.SAAI_CONFIG || {}).goatcounter;
@@ -206,6 +206,6 @@
   })();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=28"></script>
+<script src="app.js?v=29"></script>
 </body>
 </html>

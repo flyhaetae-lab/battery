@@ -171,7 +171,7 @@
   $('back').addEventListener('click', () => { step(false); $('model').focus({ preventScroll: true }); });
 
   const SRC = { EPA: '미국 EPA 값', '차주': '차주들이 올린 값' };
-  // 결과는 세 줄: 판정 → % → 등수. 나머지는 '자세히'
+  // 결과는 세 줄: 판정 → % → 비교. 나머지는 '자세히'
   function render() {
     const r = current(), box = $('resultCard');
     const p = parseFloat($('pct').value), k = parseFloat($('km').value);
@@ -189,7 +189,7 @@
       const c = compare(r, soh / 100);
       $('verdict').textContent = c.word ? `${c.word}이에요` : '새 차와 비교하면';
       $('rank').textContent = c.text;
-      if (c.rank) { box.classList.add('pair'); $('rankNo').textContent = c.rank; facts.push(['적산 거리', `${Number($('odo').value).toLocaleString('ko-KR')}km`]); }
+      if (c.rank) { box.classList.add('pair'); $('group').textContent = c.group; box.dataset.rank = c.rank; facts.push(['적산 거리', `${Number($('odo').value).toLocaleString('ko-KR')}km`]); }
       else if (r.bat) { $('odoAsk').hidden = false; $('odo2').value = $('odo').value; } // 적산 거리 없이 봤으면 팝업에서 바로 넣게
       if (c.med) facts.push(['비슷한 거리의 보통 값', `${(c.med * 100).toFixed(0)}%`]);
     }
@@ -200,28 +200,31 @@
   // 비슷한 적산 거리 사례와 비교: 같은 배터리 종류, ±20,000km(모자라면 ±30,000km), 20건 미만이면 비교 안 함
   function compare(r, me) {
     const odo = parseFloat($('odo').value);
-    if (!r.bat) return { text: '배터리 종류가 확실하지 않은 트림이라 등수는 없어요.' };
-    if (!(odo > 0)) return { text: '적산 거리를 넣으면 등수도 알려 드려요.' };
+    if (!r.bat) return { text: '배터리 종류가 확실하지 않은 트림이라 다른 차와 비교는 없어요.' };
+    if (!(odo > 0)) return { text: '적산 거리를 넣으면 다른 차와 비교해요.' };
     const all = (window.CASES || {})[r.bat] || [];
     let pool = all.filter(([k]) => Math.abs(k - odo) <= 20000);
     if (pool.length < 20) pool = all.filter(([k]) => Math.abs(k - odo) <= 30000);
-    if (pool.length < 20) return { text: '비슷한 거리를 탄 사례가 적어서 등수는 없어요.' };
-    const better = pool.filter(([, q]) => q > me).length;
-    const per100 = Math.min(100, Math.max(1, Math.round(better / pool.length * 100) + 1));
+    if (pool.length < 20) return { text: '비슷한 거리를 탄 사례가 적어서 비교는 없어요.' };
+    const n = pool.length, better = pool.filter(([, q]) => q > me).length, worse = pool.filter(([, q]) => q < me).length;
+    const per100 = Math.min(100, Math.max(1, Math.round(better / n * 100) + 1)); // 막대의 점 자리에만 씀
+    // 등수 대신 묶음으로: 10% 묶음은 30대 이상일 때만(그보다 적으면 두세 대로 갈려서 30% 묶음까지만)
+    const ends = n >= 30;
+    const [group, word] = ends && better / n <= .1 ? ['앞에서 10% 안쪽', '아주 좋은 편'] : better / n <= .3 ? ['앞에서 30% 안쪽', '좋은 편']
+      : ends && worse / n <= .1 ? ['뒤에서 10% 안쪽', '많이 떨어진 편'] : worse / n <= .3 ? ['뒤에서 30% 안쪽', '아쉬운 편'] : ['가운데쯤', '보통'];
     const med = pool.map(([, q]) => q).sort((a, b) => a - b)[Math.floor(pool.length / 2)];
-    const word = per100 <= 10 ? '아주 좋은 편' : per100 <= 40 ? '좋은 편' : per100 <= 60 ? '보통' : per100 <= 90 ? '아쉬운 편' : '많이 떨어진 편';
-    return { word, med, rank: per100, text: '비슷한 거리 탄 차 기준, 100대로 환산' };
+    return { word, med, rank: per100, group, text: `차주들이 올린 ${n}대와 비교했어요` };
   }
-  // 결과 팝업: 숫자가 0부터 차오르고, 다 차면 판정과 등수가 나옴
+  // 결과 팝업: 숫자가 0부터 차오르고, 다 차면 판정과 비교가 나옴
   const behind = () => [...$('result').parentElement.children].filter(x => x !== $('result'));
   let run = 0;
-  function countUp(rankOnly) { // rankOnly: %는 그대로 두고 등수만 차오름
+  function countUp(rankOnly) { // rankOnly: %는 그대로 두고 막대만 움직임
     const me = ++run;
-    const el = $('soh'), no = $('rankNo'), card = $('resultCard'), end = el.textContent, to = parseInt(end, 10);
-    const rank = card.classList.contains('pair') ? parseInt(no.textContent, 10) : 0;
-    const place = v => { if (rank) { no.textContent = v; $('me').style.left = `${v}%`; } }; // 막대: 왼쪽 끝 1등, 오른쪽 끝 100등
+    const el = $('soh'), card = $('resultCard'), end = el.textContent, to = parseInt(end, 10);
+    const rank = card.classList.contains('pair') ? Number(card.dataset.rank) : 0;
+    const place = v => { if (rank) $('me').style.left = `${v}%`; }; // 막대: 왼쪽이 앞, 오른쪽이 뒤
     card.classList.remove('done');
-    [el, no].forEach(x => { x.style.minWidth = ''; x.style.minWidth = `${x.offsetWidth}px`; }); // 자릿수가 늘 때 흔들리지 않게
+    el.style.minWidth = ''; el.style.minWidth = `${el.offsetWidth}px`; // 자릿수가 늘 때 흔들리지 않게
     let over = false;
     const finish = () => { if (over || me !== run) return; over = true; el.textContent = end; place(rank); card.classList.add('done'); };
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || !(to > 0)) return finish();
@@ -239,7 +242,7 @@
     })(t0);
     setTimeout(finish, ms + 200);
   }
-  // 팝업 안에서 적산 거리를 넣으면 그 자리에서 등수가 나옴
+  // 팝업 안에서 적산 거리를 넣으면 그 자리에서 비교가 나옴
   $('odoAsk').addEventListener('submit', e => {
     e.preventDefault();
     if (!(parseFloat($('odo2').value) > 0)) { $('odo2').focus(); return; }
