@@ -21,7 +21,33 @@
     const w = $('wheel').value;
     return byTrim().filter(r => r.wheel == null || w === '' || String(r.wheel) === w);
   };
-  const NOW = '2026-12';
+  const NOW = (d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`)(new Date());
+
+  // 출고 연월: 연도·월 드롭다운 두 개. 값은 숨은 칸에 'YYYY-MM'으로 모음(브라우저마다 모양이 다른 type=month 대신)
+  function ymPick(ySel, mSel, out, onChange) {
+    let lo = '', hi = '';
+    const two = n => String(n).padStart(2, '0');
+    const seq = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+    function months() {
+      const y = ySel.value, prev = mSel.value;
+      const ms = !y ? [] : seq(y === lo.slice(0, 4) ? +lo.slice(5) : 1, y === hi.slice(0, 4) ? +hi.slice(5) : 12).map(two);
+      fill(mSel, ms, v => `${+v}월`); mSel.options[0].text = '월';
+      mSel.disabled = !ms.length;
+      if (ms.includes(prev)) mSel.value = prev; else if (ms.length === 1) mSel.value = ms[0];
+      out.value = y && mSel.value ? `${y}-${mSel.value}` : '';
+    }
+    ySel.addEventListener('change', () => { months(); onChange(); });
+    mSel.addEventListener('change', () => { months(); onChange(); });
+    return (l, h) => {
+      lo = l; hi = h;
+      const prev = ySel.value, ys = l ? seq(+l.slice(0, 4), +h.slice(0, 4)).map(String) : [];
+      fill(ySel, ys, v => `${v}년`); ySel.options[0].text = '연도';
+      ySel.disabled = !ys.length;
+      if (ys.includes(prev)) ySel.value = prev; else if (ys.length === 1) ySel.value = ys[0];
+      months();
+    };
+  }
+  const setMonths = ymPick($('year'), $('mon'), $('month'), () => { capKm(); update(); });
 
   // 차종 → 트림 → 휠 → 출고 연월. 앞 칸을 고르기 전에는 뒤 칸을 잠가 둠. 고를 게 하나뿐이면 저절로 고름
   function refreshTrims() {
@@ -46,14 +72,12 @@
   }
   const wheelOk = () => !!$('trim').value && ($('wheel').disabled ? true : !!$('wheel').value);
   function refreshMonth() {
-    const m = $('month');
     const rs = wheelOk() ? byWheel() : [];
-    if (!rs.length) { m.disabled = true; m.value = ''; m.min = m.max = ''; $('monthHint').textContent = ''; return update(); }
+    if (!rs.length) { setMonths('', ''); $('monthHint').textContent = ''; return update(); }
     const lo = rs.map(r => r.from).sort()[0];
     const hiRaw = rs.map(r => r.to).sort().slice(-1)[0];
     const hi = hiRaw > NOW ? NOW : hiRaw;
-    m.disabled = false; m.min = lo; m.max = hi;
-    if (m.value && (m.value < lo || m.value > hi)) m.value = '';
+    setMonths(lo, hi);
     $('monthHint').textContent = `이 트림은 ${fmt(lo)} ~ ${hiRaw > NOW ? '지금' : fmt(hi)} 출고분이 있어요.`;
     capKm(); update();
   }
@@ -118,7 +142,8 @@
     if (!$('model').value) return '차종을 골라 주세요';
     if (!$('trim').value) return '트림을 골라 주세요';
     if (!wheelOk()) return '휠을 골라 주세요';
-    if (!$('month').value) return '출고 연월을 골라 주세요';
+    if (!$('year').value) return '출고 연도를 골라 주세요';
+    if (!$('month').value) return '출고 월을 골라 주세요';
     const r = current();
     if (!r) return '이 연월에는 이 트림이 없어요';
     if (!r.base) return r.pending ? '기준값을 확인하고 있는 차예요' : '아직 기준값이 없는 차예요';
@@ -169,6 +194,7 @@
       $('rank').textContent = c.text;
       if (c.med) facts.push(['비슷한 거리의 보통 값', `${(c.med * 100).toFixed(0)}%`]);
     }
+    if (r.bat === 'LFP') facts.push(['인산철 배터리', '공식 결과와 맞춰 본 사례가 적어요']);
     if (p < 50) facts.push(['참고', '잔량이 낮아 오차가 커요']);
     $('facts').innerHTML = facts.map(([a, b]) => `<li><span>${a}</span>${b}</li>`).join('');
   }
@@ -229,7 +255,6 @@
   $('model').addEventListener('change', refreshTrims);
   $('trim').addEventListener('change', refreshWheels);
   $('wheel').addEventListener('change', refreshMonth);
-  $('month').addEventListener('change', () => { capKm(); update(); });
   refreshTrims();
   // 버튼이 화면 아래에 붙어 있을 때만 뒤 배경을 깔아 줌
   if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => {
@@ -257,6 +282,9 @@
     if (blob.size > 3 * 1024 * 1024) throw new Error('사진이 너무 커요.');
     return blob;
   }
+  const setReportMonths = ymPick($('rYear'), $('rMon'), $('rMonth'), () => {});
+  setReportMonths('2016-01', NOW);
+  form.addEventListener('reset', () => setTimeout(() => setReportMonths('2016-01', NOW)));
   const num = v => (v === '' || v == null) ? null : Number(v);
 
   form.addEventListener('submit', async (e) => {

@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="style.css?v=23">
 </head>
 <body>
 <main>
@@ -25,7 +25,7 @@
       <label>차종<select id="model"></select></label>
       <label>트림<select id="trim" disabled></select></label>
       <label>휠 (인치)<select id="wheel" disabled></select></label>
-      <label>출고 연월<input type="month" id="month" disabled></label>
+      <div class="lb" role="group" aria-labelledby="ymL"><span id="ymL">출고 연월</span><span class="ym"><select id="year" aria-label="출고 연도" disabled></select><select id="mon" aria-label="출고 월" disabled></select></span><input type="hidden" id="month"></div>
     </div>
     <p class="hint" id="monthHint"></p>
     <button type="button" class="submit" id="next" disabled>차종을 골라 주세요</button>
@@ -114,9 +114,10 @@
         <label>차종
           <select name="model" id="rModel" required></select>
         </label>
-        <label>출고 연월
-          <input type="month" name="delivered" required>
-        </label>
+        <div class="lb" role="group" aria-labelledby="rYmL"><span id="rYmL">출고 연월</span>
+          <span class="ym"><select id="rYear" aria-label="출고 연도"></select><select id="rMon" aria-label="출고 월"></select></span>
+          <input type="hidden" name="delivered" id="rMonth">
+        </div>
         <label>트림
           <input type="text" name="trim" maxlength="40" placeholder="예: 롱레인지" required>
         </label>
@@ -168,9 +169,9 @@
   </footer>
 </main>
 
-<script src="data.js?v=22"></script>
-<script src="cases.js?v=22"></script>
-<script src="config.js?v=22"></script>
+<script src="data.js?v=23"></script>
+<script src="cases.js?v=23"></script>
+<script src="config.js?v=23"></script>
 <script>
   (function () { // 방문 통계: 쿠키 없이 방문 수·유입 경로(?ref=)·버튼 누름만 셈
     var c = (window.SAAI_CONFIG || {}).goatcounter;
@@ -183,6 +184,6 @@
   })();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=22"></script>
+<script src="app.js?v=23"></script>
 </body>
 </html>

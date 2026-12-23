@@ -37,8 +37,8 @@ h2 { margin: 0 0 8px; font-size: var(--t-m); }
 .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px 8px; }
 .span2 { grid-column: span 2; } .span3 { grid-column: 1 / -1; }
 .grid .wide { grid-column: 1 / -1; }
-label { display: flex; flex-direction: column; gap: 4px; font-size: var(--t-s); color: var(--gray1); min-width: 0; }
-select, input[type=number], input[type=month], input[type=text] {
+label, .lb { display: flex; flex-direction: column; gap: 4px; font-size: var(--t-s); color: var(--gray1); min-width: 0; }
+select, input[type=number], input[type=text] {
   font: inherit; font-size: var(--t-m); color: var(--ink); background-color: var(--white);
   border: var(--line) solid var(--gray2); border-radius: var(--r-sm);
   padding: 6px 10px; min-height: 40px; width: 100%; appearance: none; -webkit-appearance: none;
@@ -70,7 +70,6 @@ input[type=file] { font: inherit; font-size: var(--t-s); color: var(--ink); }
 input[type=number] { -moz-appearance: textfield; }
 input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .caption.label { margin: 0 0 4px; }
-input[type=month]::-webkit-calendar-picker-indicator { margin: 0; padding: 0; width: 14px; opacity: .5; }
 
 .hint { margin: 4px 0 0; color: var(--gray1); font-size: var(--t-s); font-weight: 700; line-height: 1.45; }
 .hint:empty { display: none; }
@@ -94,7 +93,9 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 
 .sheet-card { width: 100%; max-width: 560px; background: var(--bg-top); border-radius: var(--r-lg) var(--r-lg) 0 0; padding: 28px 24px 32px; }
 @media (min-width: 600px) { .sheet { align-items: center; } .sheet-card { border-radius: var(--r-lg); } }
 
-input[type=month] { padding-right: 6px; }
+/* 연도·월 드롭다운: 한 칸에 나란히 */
+.ym { display: grid; grid-template-columns: 1.35fr 1fr; gap: 4px; }
+.ym select { padding: 6px 18px 6px 8px; background-position: calc(100% - 11px) 50%, calc(100% - 6px) 50%; }
 
 .tapfig { margin: 8px 0 0; padding: 8px 12px; border: var(--line) solid var(--gray2); border-radius: var(--r-sm); background: var(--white); }
 .tapfig svg { display: block; width: 100%; max-width: 320px; height: auto; font-family: inherit; font-weight: 700; }
