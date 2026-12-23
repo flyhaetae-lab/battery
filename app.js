@@ -2,13 +2,16 @@
   const rows = window.BASELINES;
   const $ = (id) => document.getElementById(id);
   const models = [...new Set(rows.map(r => r.model))];
-  const fill = (sel, items, label = x => x) => {
-    sel.innerHTML = items.map(v => `<option value="${v}">${label(v)}</option>`).join('');
+  const PICK = '선택';
+  const fill = (sel, items, label = x => x, blank = true) => {
+    sel.innerHTML = (blank ? `<option value="">${PICK}</option>` : '') + items.map(v => `<option value="${v}">${label(v)}</option>`).join('');
   };
   fill($('model'), models);
-  fill($('rModel'), [...models, '그 밖의 차']);
+  fill($('rModel'), [...models, '그 밖의 차'], x => x, false);
 
-  const ym = d => d.slice(0, 7);
+  // 방문 통계(GoatCounter). config.js에 사이트 코드가 없으면 아무것도 안 보냄
+  const track = (path, title) => { try { window.goatcounter && window.goatcounter.count && window.goatcounter.count({ path, title: title || path, event: true }); } catch (e) {} };
+
   const fmt = v => `${v.slice(0, 4)}년 ${Number(v.slice(5, 7))}월`;
   const byModel = () => rows.filter(r => r.model === $('model').value);
   const byTrim = () => byModel().filter(r => r.trim === $('trim').value);
@@ -18,102 +21,141 @@
   };
   const NOW = '2026-12';
 
+  // 차종 → 트림 → 휠 → 출고 연월. 앞 칸을 고르기 전에는 뒤 칸을 잠가 둠. 고를 게 하나뿐이면 저절로 고름
   function refreshTrims() {
-    const trims = [...new Set(byModel().map(r => r.trim))];
+    const trims = $('model').value ? [...new Set(byModel().map(r => r.trim))] : [];
     const prev = $('trim').value;
     fill($('trim'), trims);
-    if (trims.includes(prev)) $('trim').value = prev;
+    $('trim').disabled = !trims.length;
+    if (trims.includes(prev)) $('trim').value = prev; else if (trims.length === 1) $('trim').value = trims[0];
     refreshWheels();
   }
   function refreshWheels() {
-    const ws = [...new Set(byTrim().map(r => r.wheel).filter(w => w != null))].sort((a, b) => a - b);
+    const on = !!$('trim').value;
+    const ws = on ? [...new Set(byTrim().map(r => r.wheel).filter(w => w != null))].sort((a, b) => a - b).map(String) : [];
     const prev = $('wheel').value;
-    fill($('wheel'), ws.length ? ws.map(String) : [''], w => w || '전체');
-    if (ws.map(String).includes(prev)) $('wheel').value = prev;
+    if (on && !ws.length) { fill($('wheel'), [''], () => '전체', false); $('wheel').disabled = true; }
+    else {
+      fill($('wheel'), ws);
+      $('wheel').disabled = !ws.length;
+      if (ws.includes(prev)) $('wheel').value = prev; else if (ws.length === 1) $('wheel').value = ws[0];
+    }
     refreshMonth();
   }
+  const wheelOk = () => !!$('trim').value && ($('wheel').disabled ? true : !!$('wheel').value);
   function refreshMonth() {
-    const rs = byWheel();
     const m = $('month');
-    if (!rs.length) { m.min = m.max = ''; $('monthHint').textContent = ''; return; }
+    const rs = wheelOk() ? byWheel() : [];
+    if (!rs.length) { m.disabled = true; m.value = ''; m.min = m.max = ''; $('monthHint').textContent = ''; return update(); }
     const lo = rs.map(r => r.from).sort()[0];
     const hiRaw = rs.map(r => r.to).sort().slice(-1)[0];
     const hi = hiRaw > NOW ? NOW : hiRaw;
-    m.min = lo; m.max = hi;
-    if (!m.value || m.value < lo || m.value > hi) m.value = hi;
-    setTimeout(capKm, 0);
+    m.disabled = false; m.min = lo; m.max = hi;
+    if (m.value && (m.value < lo || m.value > hi)) m.value = '';
     $('monthHint').textContent = `이 트림은 ${fmt(lo)} ~ ${hiRaw > NOW ? '지금' : fmt(hi)} 출고분이 있어요.`;
+    capKm(); update();
   }
   function current() {
     const v = $('month').value;
-    return byWheel().find(r => r.from <= v && v <= r.to);
+    return v ? byWheel().find(r => r.from <= v && v <= r.to) : undefined;
   }
 
-  // 숫자 칸 ↔ 슬라이더 ↔ ± 버튼
-  function link(id, lo, hiArg) {
-    const n = $(id), r = $(id + 'R');
-    const hi = () => typeof hiArg === 'function' ? hiArg() : hiArg;
-    const clamp = v => Math.max(lo, Math.min(hi(), v));
-    n.addEventListener('input', () => { const v = parseInt(n.value, 10); if (!isNaN(v)) r.value = clamp(v); });
-    n.addEventListener('change', () => { const v = parseInt(n.value, 10); if (!isNaN(v)) { if (v > hi()) note(id === 'pct' ? '배터리 잔량은 100%까지만 넣을 수 있어요.' : `이 차는 잔량 ${$('pct').value}%일 때 ${hi()}km를 넘을 수 없어서 ${hi()}km로 맞췄어요.`); n.value = clamp(v); r.value = n.value; } });
-    r.addEventListener('input', () => { n.value = r.value; });
-    return v => { const x = clamp((parseInt(n.value, 10) || 0) + v); n.value = x; r.value = x; };
-  }
-  // 주행 가능 거리 상한: 새 차 기준 × 잔량 × 110%. 이보다 크면 물리적으로 말이 안 되는 값으로 보고 막음
+  // 잔량: 숫자 칸 ↔ 슬라이더 ↔ ±. 거리: 숫자 칸 ↔ ± (1km씩, 꾹 누르면 빠르게)
   let kmMax = 700;
+  const lim = { pct: [1, () => 100], km: [0, () => kmMax] };
+  const clamp = (id, v) => Math.max(lim[id][0], Math.min(lim[id][1](), v));
+  function setVal(id, v) { $(id).value = v; if (id === 'pct') { $('pctR').value = v; $('pctR').classList.remove('untouched'); capKm(); } update(); }
+  $('pct').addEventListener('input', () => { const v = parseInt($('pct').value, 10); if (!isNaN(v)) { $('pctR').value = clamp('pct', v); $('pctR').classList.remove('untouched'); } capKm(); update(); });
+  $('pctR').addEventListener('input', () => setVal('pct', $('pctR').value));
+  ['pct', 'km'].forEach(id => $(id).addEventListener('change', () => {
+    const v = parseInt($(id).value, 10);
+    if (isNaN(v)) return update();
+    if (v > lim[id][1]()) note(id === 'pct' ? '배터리 잔량은 100%까지만 넣을 수 있어요.' : `이 차는 잔량 ${$('pct').value}%일 때 ${kmMax}km를 넘을 수 없어서 ${kmMax}km로 맞췄어요.`);
+    setVal(id, clamp(id, v));
+  }));
+  $('km').addEventListener('input', update);
+  $('odo').addEventListener('input', update);
+  // 주행 가능 거리 상한: 새 차 기준 × 잔량 × 110%. 이보다 크면 물리적으로 말이 안 되는 값으로 보고 막음
   function capKm() {
     const r = current(), p = parseInt($('pct').value, 10);
     kmMax = (r && r.base && p >= 1 && p <= 100) ? Math.round(r.base * p / 100 * 1.1) : 700;
-    $('kmR').max = kmMax;
     const k = parseInt($('km').value, 10);
-    if (k > kmMax) { $('km').value = kmMax; $('kmR').value = kmMax; note(`이 차는 잔량 ${p}%일 때 ${kmMax}km를 넘을 수 없어서 ${kmMax}km로 맞췄어요.`); }
+    if (k > kmMax) { $('km').value = kmMax; note(`이 차는 잔량 ${p}%일 때 ${kmMax}km를 넘을 수 없어서 ${kmMax}km로 맞췄어요.`); }
   }
   let noteT;
   function note(t) { $('kmCap').textContent = t; clearTimeout(noteT); noteT = setTimeout(() => { $('kmCap').textContent = ''; }, 4000); }
-  const bump = { pct: link('pct', 1, 100), km: link('km', 0, () => kmMax) };
-  ['pct', 'pctR'].forEach(id => $(id).addEventListener('input', capKm));
-  $('km').addEventListener('change', capKm);
-  $('month').addEventListener('change', capKm);
   document.querySelectorAll('.step').forEach(b => {
     let t1, t2;
     const stop = () => { clearTimeout(t1); clearInterval(t2); };
     b.addEventListener('pointerdown', e => {
       e.preventDefault();
-      const f = () => { bump[b.dataset.t](Number(b.dataset.d)); if (b.dataset.t === 'pct') capKm(); };
+      const id = b.dataset.t;
+      const f = () => {
+        const cur = parseInt($(id).value, 10);
+        const p = parseInt($('pct').value, 10), r = current();
+        const start = id === 'pct' ? 80 : (r && r.base && p > 0) ? Math.round(r.base * p / 100) : 300; // 빈 칸이면 흔한 값에서 시작
+        const base = isNaN(cur) ? start : cur + Number(b.dataset.d);
+        setVal(id, clamp(id, base));
+      };
       f();
-      t1 = setTimeout(() => { t2 = setInterval(f, 70); }, 400); // 꾹 누르면 빠르게
+      t1 = setTimeout(() => { t2 = setInterval(f, 70); }, 400);
     });
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, stop));
   });
 
+  // "?" 누르면 안내 펼치기
+  document.querySelectorAll('.q').forEach(b => b.addEventListener('click', () => {
+    const box = $(b.getAttribute('aria-controls')), open = box.hidden;
+    box.hidden = !open; b.setAttribute('aria-expanded', String(open));
+    if (open) track('help-' + b.getAttribute('aria-controls'), '안내 펼침');
+  }));
+  $('manual').addEventListener('click', () => track('manual-link', '테슬라 설명서 열기'));
+
+  // 버튼: 빠진 칸이 있으면 흐리게 두고 다음에 넣을 칸을 알려 줌
+  function missing() {
+    if (!$('model').value) return '차종을 골라 주세요';
+    if (!$('trim').value) return '트림을 골라 주세요';
+    if (!wheelOk()) return '휠을 골라 주세요';
+    if (!$('month').value) return '출고 연월을 골라 주세요';
+    const p = parseFloat($('pct').value), k = parseFloat($('km').value);
+    if (!(p >= 1 && p <= 100)) return '배터리 잔량을 넣어 주세요';
+    if (!(k > 0)) return '주행 가능 거리를 넣어 주세요';
+    return '';
+  }
+  let shown = false;
+  function update() {
+    const m = missing();
+    $('go').disabled = !!m;
+    $('go').textContent = m || '배터리 상태 보기';
+    if (shown) render();
+  }
+
   const SRC = { EPA: '출고 당시 미국 EPA 값', '차주': '차주들이 올린 새 차 값' };
-  function show() {
-    const r = current();
-    const card = document.querySelector('.sheet-card'), note = $('resultNote');
-    card.classList.add('empty'); $('soh').textContent = '–'; $('loss').textContent = ''; lastSoh = null;
+  let lastSoh = null;
+  function render() {
+    const r = current(), box = $('result'), nt = $('resultNote');
+    box.classList.add('empty'); $('soh').textContent = '–'; $('loss').textContent = ''; lastSoh = null;
     const p = parseFloat($('pct').value), k = parseFloat($('km').value);
     if (!r || !r.base) {
-      note.textContent = !r ? '이 출고 연월에는 고른 트림이 없어요. 연월을 다시 골라 주세요.' : r.pending ? '이 차는 기준값을 확인하고 있어요.' : '이 차는 아직 기준값이 없어요.';
-    } else if (!(p >= 10 && p <= 100 && k > 0)) {
-      note.textContent = '배터리 잔량과 주행 가능 거리를 넣어 주세요.';
+      nt.textContent = !$('month').value ? '차를 끝까지 골라 주세요.' : !r ? '이 출고 연월에는 고른 트림이 없어요. 연월을 다시 골라 주세요.' : r.pending ? '이 차는 기준값을 확인하고 있어요.' : '이 차는 아직 기준값이 없어요.';
+    } else if (!(p >= 1 && p <= 100 && k > 0)) {
+      nt.textContent = '배터리 잔량과 주행 가능 거리를 넣어 주세요.';
     } else {
       const full = k / (p / 100), soh = full / r.base * 100;
-      card.classList.remove('empty');
+      box.classList.remove('empty');
       lastSoh = soh;
       $('soh').textContent = soh > 105 ? '100+' : soh.toFixed(0);
       if (soh <= 100) $('loss').textContent = `· 열화 약 ${(100 - soh).toFixed(0)}%`;
       let t = `새 차 100% ${r.base}km 기준(${SRC[r.src]})`;
       if (p < 100) t += ` · 100%로 치면 ${Math.round(full)}km`;
-      if (soh > 105) t += ' · 기준보다 커요. 트림·휠·연월을 확인해 주세요.';
+      if (soh > 103) t += ' · 기준보다 커요. 트림·휠·연월을 확인해 주세요.';
       else if (soh < 60) t += ' · 너무 낮아요. 숫자를 확인해 주세요.';
-      note.textContent = t;
+      else if (p < 50) t += ' · 잔량이 낮을수록 오차가 커요.';
+      nt.textContent = t;
     }
     rankIt(r);
-    $('sheet').hidden = false;
-    $('close').focus();
   }
   // 비슷한 적산 거리 사례와 비교: 같은 배터리 종류, ±20,000km(모자라면 ±30,000km), 20건 미만이면 비교 안 함
-  let lastSoh = null;
   function rankIt(r) {
     const box = $('rank'); box.hidden = true; box.innerHTML = '';
     const odo = parseFloat($('odo').value);
@@ -142,9 +184,16 @@
       `<p class="big">${rank}등 · 100대로 치면 ${per100}등</p>` +
       `<p class="caption">${word}이에요. 이 구간 가운데 값은 ${(med * 100).toFixed(0)}%예요. 비교한 숫자는 차주들이 카페·레딧에 올린 100% 화면 km를 출고 때 값이나 출고 당시 EPA로 나눈 거예요.</p>`;
   }
-  const hide = () => { $('sheet').hidden = true; $('go').focus(); };
+  function reveal(kind) {
+    shown = true; render();
+    $('result').hidden = false;
+    $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    track('result-' + kind, '결과 보기');
+    if ($('odo').value) track('result-with-odo', '적산 거리 넣고 결과 보기');
+  }
   // 결과가 이상하면(103% 넘거나 60% 아래) 한 번 더 확인
   function go() {
+    track('click-go', '배터리 상태 보기 누름');
     const r = current(), p = parseFloat($('pct').value), k = parseFloat($('km').value);
     if (r && r.base && p >= 1 && p <= 100 && k > 0) {
       const soh = k / (p / 100) / r.base * 100;
@@ -156,23 +205,27 @@
         $('checkEcho').innerHTML = [['차', `${$('model').value} ${$('trim').value}${$('wheel').value ? ' ' + $('wheel').value + '인치' : ''}`], ['출고 연월', fmt($('month').value)], ['배터리 잔량', `${p}%`], ['주행 가능 거리', `${k}km`]]
           .map(([a, b]) => `<li><span>${a}</span>${esc(b)}</li>`).join('');
         $('check').hidden = false; $('fix').focus();
+        track('check-popup', '입력 확인 창');
         return;
       }
     }
-    show();
+    reveal('ok');
   }
   $('go').addEventListener('click', go);
-  $('fix').addEventListener('click', () => { $('check').hidden = true; $('km').focus(); $('km').select(); });
-  $('anyway').addEventListener('click', () => { $('check').hidden = true; show(); });
+  $('fix').addEventListener('click', () => { $('check').hidden = true; track('check-fix', '확인 창: 고치기'); $('km').focus(); $('km').select(); });
+  $('anyway').addEventListener('click', () => { $('check').hidden = true; reveal('anyway'); });
   $('check').addEventListener('click', e => { if (e.target.id === 'check') $('check').hidden = true; });
-  $('close').addEventListener('click', hide);
-  $('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') hide(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sheet').hidden) hide(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') $('check').hidden = true; });
 
   $('model').addEventListener('change', refreshTrims);
   $('trim').addEventListener('change', refreshWheels);
   $('wheel').addEventListener('change', refreshMonth);
+  $('month').addEventListener('change', () => { capKm(); update(); });
   refreshTrims();
+  // 버튼이 화면 아래에 붙어 있을 때만 뒤 배경을 깔아 줌
+  if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => {
+    $('dock').classList.toggle('stuck', !e.isIntersecting && e.boundingClientRect.top > 0);
+  }).observe($('dockEnd'));
 
   // ---------- 제보 ----------
   const cfg = window.SAAI_CONFIG || {};
