@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>내 테슬라 배터리, 100% 숫자로 가늠하기 · 사이</title>
+<meta name="description" content="새 차 100% 화면 기준값과 지금 내 차 숫자를 비교해 배터리 상태를 가늠합니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <img src="assets/wordmark.png" alt="사이" class="wordmark">
+</header>
+
+<main>
+  <section class="hero">
+    <p class="kicker">잡스와 머스크 사이</p>
+    <h1>100% 숫자로<br>내 배터리 가늠하기</h1>
+    <p class="lead">새 차일 때 100%에 뜨던 숫자와 지금 숫자를 나눠 보면 배터리가 얼마나 남았는지 대략 알 수 있어요.</p>
+  </section>
+
+  <section class="card" id="calc">
+    <h2><span class="num">01</span>내 차 고르기</h2>
+    <div class="grid">
+      <label>차종
+        <select id="model"></select>
+      </label>
+      <label>출고 연월
+        <input type="month" id="month" min="2016-01" max="2026-12" value="2022-06">
+      </label>
+      <label>트림
+        <select id="trim"></select>
+      </label>
+      <label>휠
+        <select id="wheel"></select>
+      </label>
+    </div>
+    <div class="base" id="baseBox">
+      <div class="base-num"><span id="baseKm">–</span><span class="unit">km</span></div>
+      <p class="caption" id="baseNote">새 차 100% 화면 기준</p>
+    </div>
+
+    <h2><span class="num">02</span>지금 내 차 숫자</h2>
+    <div class="tabs" role="tablist">
+      <button class="tab on" data-mode="full" role="tab">100%일 때 km</button>
+      <button class="tab" data-mode="partial" role="tab">지금 충전 %와 km</button>
+    </div>
+    <div class="grid" id="inFull">
+      <label>100% 충전했을 때 화면 km
+        <input type="number" id="fullKm" inputmode="numeric" placeholder="예: 478">
+      </label>
+    </div>
+    <div class="grid hidden" id="inPartial">
+      <label>지금 충전 %
+        <input type="number" id="pct" inputmode="numeric" min="20" max="100" placeholder="예: 80">
+      </label>
+      <label>지금 화면 km
+        <input type="number" id="pctKm" inputmode="numeric" placeholder="예: 382">
+      </label>
+    </div>
+
+    <div class="result" id="result" hidden>
+      <p class="caption">배터리 상태 추정</p>
+      <div class="result-num"><span id="soh">–</span><span class="unit">%</span></div>
+      <p class="caption" id="resultNote"></p>
+    </div>
+    <p class="fine">화면 숫자는 배터리를 직접 잰 값이 아니에요. 계산 오차가 3%p 안팎 있고, 기준값이 '추정'인 트림은 더 커요. 정확한 값은 테슬라 서비스 메뉴의 배터리 건전성 테스트나 중고차 배터리 검사로 확인하세요.</p>
+  </section>
+
+  <section class="card" id="report">
+    <h2><span class="num">03</span>내 차 숫자 보태기</h2>
+    <p class="lead small">출고 때 100% 화면 사진이 있으면 기준값이 더 정확해져요. 이름·연락처·차대번호는 받지 않아요.</p>
+    <form id="form" novalidate>
+      <div class="grid">
+        <label>차종
+          <select name="model" id="rModel" required></select>
+        </label>
+        <label>출고 연월
+          <input type="month" name="delivered" required>
+        </label>
+        <label>트림
+          <input type="text" name="trim" maxlength="40" placeholder="예: 롱레인지" required>
+        </label>
+        <label>휠 (인치)
+          <select name="wheel">
+            <option value="">모름</option><option>18</option><option>19</option><option>20</option><option>21</option><option>22</option>
+          </select>
+        </label>
+        <label>출고 때 100% 화면 km
+          <input type="number" name="new_full_km" inputmode="numeric" placeholder="모르면 비워 두세요">
+        </label>
+        <label>지금 100% 화면 km
+          <input type="number" name="now_full_km" inputmode="numeric">
+        </label>
+        <label>지금 주행거리 (km)
+          <input type="number" name="odometer_km" inputmode="numeric">
+        </label>
+        <label>배터리 검사 결과 (선택)
+          <select name="test_kind">
+            <option value="">없음</option>
+            <option value="tesla">테슬라 배터리 건전성 테스트</option>
+            <option value="encar">엔카 등 중고차 배터리 검사</option>
+            <option value="other">그 밖의 검사</option>
+          </select>
+        </label>
+        <label>검사 결과 %
+          <input type="number" name="test_pct" inputmode="decimal" step="0.1" min="50" max="110">
+        </label>
+        <label class="wide">100% 화면 사진 (선택, 최대 2장)
+          <input type="file" name="photos" accept="image/*" multiple>
+          <span class="caption">사진 속 위치 정보는 올리기 전에 지워져요. 번호판·차대번호가 보이면 가려 주세요.</span>
+        </label>
+        <label class="hp" aria-hidden="true">홈페이지<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+      </div>
+      <label class="agree"><input type="checkbox" name="agree" required> 보낸 숫자와 사진을 채널 영상·기준값표에 익명으로 써도 괜찮아요.</label>
+      <button type="submit" class="submit" id="submit">보내기</button>
+      <p class="caption" id="formMsg" role="status"></p>
+    </form>
+  </section>
+
+  <footer class="foot">
+    <p class="caption">기준값 출처: 미국 EPA 공인값(km 환산)과 국내 차주 글에서 거꾸로 계산한 값. 2026-12 기준. 테슬라와 관계없는 개인 채널이 만든 계산기예요.</p>
+  </footer>
+</main>
+
+<script src="data.js"></script>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js"></script>
+</body>
+</html>
