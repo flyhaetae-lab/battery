@@ -4,5 +4,5 @@ window.SAAI_CONFIG = {
   supabaseKey: '',
   photoBucket: 'report-photos',
   // 방문 통계(GoatCounter) 사이트 코드. 공개 값이라 넣어도 됨. 비어 있으면 통계를 안 보냄
-  goatcounter: '',
+  goatcounter: 'saai-battery',
 };
