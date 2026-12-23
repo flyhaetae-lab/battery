@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=16">
 </head>
 <body>
 <main>
@@ -152,13 +152,14 @@
   </footer>
 </main>
 
-<script src="data.js?v=15"></script>
-<script src="cases.js?v=15"></script>
-<script src="config.js?v=15"></script>
+<script src="data.js?v=16"></script>
+<script src="cases.js?v=16"></script>
+<script src="config.js?v=16"></script>
 <script>
   (function () { // 방문 통계: 쿠키 없이 방문 수·유입 경로(?ref=)·버튼 누름만 셈
     var c = (window.SAAI_CONFIG || {}).goatcounter;
     if (!c || !/^[a-z0-9-]+$/.test(c)) return;
+    window.goatcounter = { path: function () { return location.pathname; } }; // ?ref= 꼬리표는 경로가 아니라 유입 경로로만 셈
     var s = document.createElement('script');
     s.async = true; s.src = 'https://gc.zgo.at/count.js';
     s.setAttribute('data-goatcounter', 'https://' + c + '.goatcounter.com/count');
@@ -166,6 +167,6 @@
   })();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=15"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>
