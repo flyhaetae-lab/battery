@@ -19,7 +19,11 @@ window.BASELINES = [
   { model: '모델 3', from: '2021-01', to: '2023-09', era: '리프레시', trim: '퍼포먼스', wheel: 20, base: null, bat: '니켈계' },
   { model: '모델 3', from: '2022-01', to: '2023-09', era: '리프레시', trim: 'RWD', wheel: 18, mi: 272, src: 'EPA', conf: 'high', bat: 'LFP' },
   { model: '모델 3', from: '2023-10', to: '2025-02', era: '하이랜드', trim: 'RWD', wheel: 18, mi: 272, src: 'EPA', conf: 'high', bat: 'LFP' },
-  { model: '모델 3', from: '2025-03', to: '2026-10', era: '하이랜드', trim: 'RWD', wheel: 18, base: 459, src: '차주', conf: 'high', bat: 'LFP' },
+  // 12-24에 나눔(예전에는 2025-03~2026-10이 459, 2026-11부터 496). 카페 글에서 2026년 2~6월 출고차는 처음 460대였다가 2026년 7월 업데이트(2026.20.x) 뒤 490~497로 바뀌었고, 2025년 12월까지 출고차는 가을에도 450 안팎 그대로
+  // 2026년 1월 출고는 글이 없어 확인 중. 업데이트 뒤 값이 기준이라 업데이트 전에 적은 숫자를 넣으면 낮게 나옴
+  { model: '모델 3', from: '2025-03', to: '2025-12', era: '하이랜드', trim: 'RWD', wheel: 18, base: 459, src: '차주', conf: 'high', bat: 'LFP' },
+  { model: '모델 3', from: '2026-01', to: '2026-01', era: '하이랜드', trim: 'RWD', wheel: 18, base: null, pending: true, bat: 'LFP' },
+  { model: '모델 3', from: '2026-02', to: '2026-10', era: '하이랜드', trim: 'RWD', wheel: 18, base: 496, src: '차주', conf: 'mid', bat: 'LFP' },
   { model: '모델 3', from: '2026-11', to: '2099-12', era: '하이랜드', trim: 'RWD', wheel: null, base: 496, src: '차주', conf: 'mid' },
   { model: '모델 3', from: '2023-10', to: '2025-12', era: '하이랜드', trim: '롱레인지', wheel: 18, mi: 342, src: 'EPA', conf: 'high', bat: '니켈계' },
   { model: '모델 3', from: '2023-10', to: '2025-12', era: '하이랜드', trim: '롱레인지', wheel: 19, mi: 305, src: 'EPA', conf: 'mid', bat: '니켈계' },

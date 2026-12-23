@@ -171,12 +171,12 @@
   $('back').addEventListener('click', () => { step(false); $('model').focus({ preventScroll: true }); });
 
   const SRC = { EPA: '미국 EPA 값', '차주': '차주들이 올린 값' };
-  // 결과는 세 줄: 판정 → % → 비교. 나머지는 '자세히'
+  // 결과는 둘로 나눔: 새 차와 비교한 예측 % / 비슷한 거리 탄 차와 비교. 나머지는 '자세히'
   function render() {
     const r = current(), box = $('resultCard');
     const p = parseFloat($('pct').value), k = parseFloat($('km').value);
     const ok = r && r.base && !numMissing();
-    box.classList.toggle('empty', !ok); $('more').hidden = !ok; $('rank').textContent = ''; $('acc').textContent = ''; box.classList.remove('pair'); $('odoAsk').hidden = true;
+    box.classList.toggle('empty', !ok); $('more').hidden = !ok; $('rank').textContent = ''; $('acc').textContent = ''; box.classList.remove('pair', 'few'); $('odoAsk').hidden = true;
     if (!ok) { $('verdict').textContent = numMissing() || carMissing(); $('soh').textContent = '–'; return; }
     const full = k / (p / 100), soh = full / r.base * 100;
     $('soh').textContent = soh > 105 ? '100+' : soh.toFixed(0);
@@ -189,32 +189,30 @@
       const c = compare(r, soh / 100);
       // 근거: 12-24 적대 검수. 니켈계는 공식 테스트와 맞춰 본 차 10대 중 8대쯤이 3%p 안(국내 53건 중 41건), 인산철과 종류 모르는 트림은 사례 부족
       $('acc').textContent = r.bat === '니켈계' ? '10대 중 8대쯤은 공식 테스트와 3%p 안이에요' : '공식 테스트와 맞춰 본 사례가 적은 차예요';
-      $('verdict').textContent = c.word ? `${c.word}이에요` : '새 차와 비교하면';
+      $('verdict').textContent = '새 차와 비교하면';
       $('rank').textContent = c.text;
-      if (c.rank) { box.classList.add('pair'); $('group').textContent = c.group; box.dataset.rank = c.rank; facts.push(['적산 거리', `${Number($('odo').value).toLocaleString('ko-KR')}km`]); }
-      else if (r.bat) { $('odoAsk').hidden = false; $('odo2').value = $('odo').value; } // 적산 거리 없이 봤으면 팝업에서 바로 넣게
+      if (c.group) { box.classList.add('pair'); box.classList.toggle('few', !!c.few); $('group').textContent = c.group; box.dataset.rank = c.rank || 0; facts.push(['적산 거리', `${Number($('odo').value).toLocaleString('ko-KR')}km`]); }
+      else if (c.ask) { $('odoAsk').hidden = false; $('odo2').value = $('odo').value; } // 적산 거리 없이 봤으면 팝업에서 바로 넣게
       if (c.med) facts.push(['비슷한 거리의 보통 값', `${(c.med * 100).toFixed(0)}%`]);
     }
     if (p < 50) facts.push(['참고', '잔량이 낮아 오차가 커요']);
     $('facts').innerHTML = facts.map(([a, b]) => `<li><span>${a}</span>${b}</li>`).join('');
   }
-  // 비슷한 적산 거리 사례와 비교: 같은 배터리 종류, ±20,000km(모자라면 ±30,000km), 20건 미만이면 비교 안 함
+  // 비슷한 적산 거리 사례와 비교: 같은 배터리 종류, ±20,000km. 100대가 넘을 때만 보여 줌(12-24 사용자 결정)
+  const NEED = 100;
   function compare(r, me) {
     const odo = parseFloat($('odo').value);
     if (!r.bat) return { text: '배터리 종류가 확실하지 않은 트림이라 다른 차와 비교는 없어요.' };
-    if (!(odo > 0)) return { text: '적산 거리를 넣으면 다른 차와 비교해요.' };
-    const all = (window.CASES || {})[r.bat] || [];
-    let pool = all.filter(([k]) => Math.abs(k - odo) <= 20000);
-    if (pool.length < 20) pool = all.filter(([k]) => Math.abs(k - odo) <= 30000);
-    if (pool.length < 20) return { text: '비슷한 거리를 탄 사례가 적어서 비교는 없어요.' };
-    const n = pool.length, better = pool.filter(([, q]) => q > me).length, worse = pool.filter(([, q]) => q < me).length;
-    const per100 = Math.min(100, Math.max(1, Math.round(better / n * 100) + 1)); // 막대의 점 자리에만 씀
-    // 등수 대신 묶음으로: 10% 묶음은 30대 이상일 때만(그보다 적으면 두세 대로 갈려서 30% 묶음까지만)
-    const ends = n >= 30;
-    const [group, word] = ends && better / n <= .1 ? ['앞에서\n10% 안쪽', '아주 좋은 편'] : better / n <= .3 ? ['앞에서\n30% 안쪽', '좋은 편']
-      : ends && worse / n <= .1 ? ['뒤에서\n10% 안쪽', '많이 떨어진 편'] : worse / n <= .3 ? ['뒤에서\n30% 안쪽', '아쉬운 편'] : ['가운데쯤', '보통'];
-    const med = pool.map(([, q]) => q).sort((a, b) => a - b)[Math.floor(pool.length / 2)];
-    return { word, med, rank: per100, group, text: `차주들이 올린 ${n}대와 비교했어요` };
+    if (!(odo > 0)) return { ask: true, text: '적산 거리를 넣으면 다른 차와 비교해요.' };
+    const pool = ((window.CASES || {})[r.bat] || []).filter(([k]) => Math.abs(k - odo) <= 20000), n = pool.length;
+    if (n <= NEED) return { few: true, group: '아직 자료가 모자라요', text: `차주들이 올린 값이 지금 ${n}대예요\n${NEED}대가 넘으면 보여 드려요` };
+    const better = pool.filter(([, q]) => q > me).length, worse = pool.filter(([, q]) => q < me).length;
+    const rank = Math.min(100, Math.max(1, Math.round(better / n * 100) + 1)); // 막대의 점 자리에만 씀
+    // 등수 대신 묶음으로
+    const group = better / n <= .1 ? '앞에서 10% 안쪽' : better / n <= .3 ? '앞에서 30% 안쪽'
+      : worse / n <= .1 ? '뒤에서 10% 안쪽' : worse / n <= .3 ? '뒤에서 30% 안쪽' : '가운데쯤';
+    const med = pool.map(([, q]) => q).sort((a, b) => a - b)[Math.floor(n / 2)];
+    return { med, rank, group, text: `차주들이 인터넷에 올린 ${n}대 값과 비교했어요` };
   }
   // 결과 팝업: 숫자가 0부터 차오르고, 다 차면 판정과 비교가 나옴
   const behind = () => [...$('result').parentElement.children].filter(x => x !== $('result'));

@@ -173,29 +173,28 @@ summary { font-size: var(--t-s); color: var(--ink); cursor: pointer; padding: 8p
 @keyframes hit { 40% { transform: scale(1.08); } }
 @media (prefers-reduced-motion: reduce) { .sheet.pop, .sheet.pop .sheet-card, .result.done .result-num { animation: none; } .result * { transition: none !important; } }
 
-/* 나란히: 새 차 대비 %와 비슷한 거리 탄 차 중 묶음. 이때 라임은 막대의 '내 차' 한 곳으로 옮김 */
-.nums { display: flex; justify-content: center; }
-.cap, #rankBox, .strip { display: none; }
+/* 둘로 나눔: 위는 새 차와 비교한 예측 %, 아래는 비슷한 거리 탄 차와 비교. 비교가 나오면 라임은 막대의 '내 차' 한 곳으로 옮김 */
+#rankBox, .strip, .result.empty .cap { display: none; }
+.cap { margin: 8px 0 0; font-size: var(--t-s); }
 .pair { --t-xl: clamp(52px, 17vw, 76px); }
-.pair .nums { display: grid; grid-template-columns: 1fr 1fr; margin-top: 20px; }
-.pair #rankBox, .pair .cap, .pair .strip { display: block; }
-.pair #rankBox { border-left: var(--line) solid var(--gray2); display: flex; flex-direction: column; justify-content: flex-end; }
-.group { flex: 1; display: flex; align-items: center; justify-content: center; margin: 0; font-size: var(--t-l); line-height: 1.25; white-space: pre-line; word-break: keep-all; opacity: 0; }
+.pair .verdict { font-size: var(--t-m); }
+.pair #rankBox { display: block; border-top: var(--line) solid var(--gray2); margin-top: 20px; padding-top: 20px; }
+.group { margin: 0; font-size: var(--t-l); line-height: 1.3; word-break: keep-all; opacity: 0; }
 .done .group { opacity: 1; transition: opacity .25s ease-out; animation: hit .32s ease-out; }
-.pair .cap { margin: 8px 0 0; font-size: var(--t-s); color: var(--gray1); }
-.pair .unit { margin-left: 2px; color: var(--ink); }
-.result.pair:not(.empty) #soh, .result.pair.done:not(.empty) #soh { background: none; color: var(--ink); padding: 0; }
-.strip { margin: 28px 0 0; }
+.pair .strip { display: block; }
+.few .strip { display: none; }
+.result.pair:not(.few):not(.empty) #soh, .result.pair.done:not(.few):not(.empty) #soh { background: none; color: var(--ink); padding: 0; }
+.strip { margin: 16px 0 0; }
 /* 눈금 하나가 차 한 대 */
 .lane { position: relative; height: 44px; background: repeating-linear-gradient(90deg, var(--gray1) 0 1px, transparent 1px 1%) bottom / 100% 16px no-repeat; }
 .me { position: absolute; bottom: 24px; transform: translateX(-50%); font-size: var(--t-s); line-height: 1; white-space: nowrap; }
 .me::after { content: ''; position: absolute; left: 50%; top: 18px; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%; background: var(--accent); border: var(--line) solid var(--ink); }
 .ends { display: flex; justify-content: space-between; margin-top: 8px; font-size: var(--t-s); color: var(--gray1); }
-.pair .rank { font-size: var(--t-s); font-weight: 400; opacity: 0; }
+.pair .rank { font-size: var(--t-s); font-weight: 400; opacity: 0; white-space: pre-line; }
 .pair.done .rank { opacity: .78; }
 
 /* 큰 숫자 아래 오차 한 줄 */
-.acc { margin: 12px 0 0; font-size: var(--t-s); font-weight: 400; opacity: .78; word-break: keep-all; }
+.acc { margin: 4px 0 0; font-size: var(--t-s); font-weight: 400; opacity: .78; word-break: keep-all; }
 .acc:empty { display: none; }
 
 /* 팝업 안 적산 거리 칸 */
