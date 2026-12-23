@@ -41,6 +41,7 @@
     const hi = hiRaw > NOW ? NOW : hiRaw;
     m.min = lo; m.max = hi;
     if (!m.value || m.value < lo || m.value > hi) m.value = hi;
+    setTimeout(capKm, 0);
     $('monthHint').textContent = `이 트림은 ${fmt(lo)} ~ ${hiRaw > NOW ? '지금' : fmt(hi)} 출고분이 있어요.`;
   }
   function current() {
@@ -49,21 +50,36 @@
   }
 
   // 숫자 칸 ↔ 슬라이더 ↔ ± 버튼
-  function link(id, lo, hi) {
+  function link(id, lo, hiArg) {
     const n = $(id), r = $(id + 'R');
-    const clamp = v => Math.max(lo, Math.min(hi, v));
+    const hi = () => typeof hiArg === 'function' ? hiArg() : hiArg;
+    const clamp = v => Math.max(lo, Math.min(hi(), v));
     n.addEventListener('input', () => { const v = parseInt(n.value, 10); if (!isNaN(v)) r.value = clamp(v); });
-    n.addEventListener('change', () => { const v = parseInt(n.value, 10); if (!isNaN(v)) n.value = clamp(v); });
+    n.addEventListener('change', () => { const v = parseInt(n.value, 10); if (!isNaN(v)) { if (v > hi()) note(id === 'pct' ? '배터리 잔량은 100%까지만 넣을 수 있어요.' : `이 차는 잔량 ${$('pct').value}%일 때 ${hi()}km를 넘을 수 없어서 ${hi()}km로 맞췄어요.`); n.value = clamp(v); r.value = n.value; } });
     r.addEventListener('input', () => { n.value = r.value; });
     return v => { const x = clamp((parseInt(n.value, 10) || 0) + v); n.value = x; r.value = x; };
   }
-  const bump = { pct: link('pct', 10, 100), km: link('km', 0, 700) };
+  // 주행 가능 거리 상한: 새 차 기준 × 잔량 × 110%. 이보다 크면 물리적으로 말이 안 되는 값으로 보고 막음
+  let kmMax = 700;
+  function capKm() {
+    const r = current(), p = parseInt($('pct').value, 10);
+    kmMax = (r && r.base && p >= 1 && p <= 100) ? Math.round(r.base * p / 100 * 1.1) : 700;
+    $('kmR').max = kmMax;
+    const k = parseInt($('km').value, 10);
+    if (k > kmMax) { $('km').value = kmMax; $('kmR').value = kmMax; note(`이 차는 잔량 ${p}%일 때 ${kmMax}km를 넘을 수 없어서 ${kmMax}km로 맞췄어요.`); }
+  }
+  let noteT;
+  function note(t) { $('kmCap').textContent = t; clearTimeout(noteT); noteT = setTimeout(() => { $('kmCap').textContent = ''; }, 4000); }
+  const bump = { pct: link('pct', 1, 100), km: link('km', 0, () => kmMax) };
+  ['pct', 'pctR'].forEach(id => $(id).addEventListener('input', capKm));
+  $('km').addEventListener('change', capKm);
+  $('month').addEventListener('change', capKm);
   document.querySelectorAll('.step').forEach(b => {
     let t1, t2;
     const stop = () => { clearTimeout(t1); clearInterval(t2); };
     b.addEventListener('pointerdown', e => {
       e.preventDefault();
-      const f = () => bump[b.dataset.t](Number(b.dataset.d));
+      const f = () => { bump[b.dataset.t](Number(b.dataset.d)); if (b.dataset.t === 'pct') capKm(); };
       f();
       t1 = setTimeout(() => { t2 = setInterval(f, 70); }, 400); // 꾹 누르면 빠르게
     });
@@ -127,7 +143,28 @@
       `<p class="caption">${word}이에요. 이 구간 가운데 값은 ${(med * 100).toFixed(0)}%예요. 비교한 숫자는 차주들이 카페·레딧에 올린 100% 화면 km를 출고 때 값이나 출고 당시 EPA로 나눈 거예요.</p>`;
   }
   const hide = () => { $('sheet').hidden = true; $('go').focus(); };
-  $('go').addEventListener('click', show);
+  // 결과가 이상하면(103% 넘거나 60% 아래) 한 번 더 확인
+  function go() {
+    const r = current(), p = parseFloat($('pct').value), k = parseFloat($('km').value);
+    if (r && r.base && p >= 1 && p <= 100 && k > 0) {
+      const soh = k / (p / 100) / r.base * 100;
+      if (soh > 103 || soh < 60) {
+        $('checkWhy').textContent = soh > 103
+          ? `이대로면 배터리 상태가 ${soh.toFixed(0)}%로 새 차보다 좋게 나와요. 트림·휠·출고 연월이나 숫자를 잘못 넣었을 수 있어요.`
+          : `이대로면 배터리 상태가 ${soh.toFixed(0)}%로 아주 낮게 나와요. 잔량과 거리를 바꿔 넣었거나 숫자를 잘못 넣었을 수 있어요.`;
+        const esc = v => String(v).replace(/[<>&]/g, '');
+        $('checkEcho').innerHTML = [['차', `${$('model').value} ${$('trim').value}${$('wheel').value ? ' ' + $('wheel').value + '인치' : ''}`], ['출고 연월', fmt($('month').value)], ['배터리 잔량', `${p}%`], ['주행 가능 거리', `${k}km`]]
+          .map(([a, b]) => `<li><span>${a}</span>${esc(b)}</li>`).join('');
+        $('check').hidden = false; $('fix').focus();
+        return;
+      }
+    }
+    show();
+  }
+  $('go').addEventListener('click', go);
+  $('fix').addEventListener('click', () => { $('check').hidden = true; $('km').focus(); $('km').select(); });
+  $('anyway').addEventListener('click', () => { $('check').hidden = true; show(); });
+  $('check').addEventListener('click', e => { if (e.target.id === 'check') $('check').hidden = true; });
   $('close').addEventListener('click', hide);
   $('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') hide(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sheet').hidden) hide(); });
