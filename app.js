@@ -158,7 +158,7 @@
     if (!ok) { $('verdict').textContent = numMissing() || carMissing(); $('soh').textContent = '–'; return; }
     const full = k / (p / 100), soh = full / r.base * 100;
     $('soh').textContent = soh > 105 ? '100+' : soh.toFixed(0);
-    const facts = [['새 차 100%', `${r.base}km (${SRC[r.src]})`], ['지금 100%로 치면', `${Math.round(full)}km`]];
+    const facts = [['새 차 100%', `${Math.round(r.base)}km (${SRC[r.src]})`], ['지금 100%로 치면', `${Math.round(full)}km`]];
     if (soh <= 100) facts.push(['열화', `약 ${(100 - soh).toFixed(0)}%`]);
     if (soh > 103 || soh < 60) {
       $('verdict').textContent = '숫자를 다시 확인해 주세요';
