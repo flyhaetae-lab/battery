@@ -10,7 +10,9 @@
   fill($('rModel'), [...models, '그 밖의 차']);
 
   // 방문 통계(GoatCounter). config.js에 사이트 코드가 없으면 아무것도 안 보냄
-  const track = (path, title) => { try { window.goatcounter && window.goatcounter.count && window.goatcounter.count({ path, title: title || path, event: true }); } catch (e) {} };
+  // 버튼 누름에도 유입 꼬리표(?ref=)를 붙여 '어디서 온 사람이 어디까지 눌렀는지' 봄
+  const from = new URLSearchParams(location.search).get('ref') || document.referrer;
+  const track = (path, title) => { try { window.goatcounter && window.goatcounter.count && window.goatcounter.count({ path, title: title || path, event: true, referrer: from }); } catch (e) {} };
 
   const fmt = v => `${v.slice(0, 4)}년 ${Number(v.slice(5, 7))}월`;
   const byModel = () => rows.filter(r => r.model === $('model').value);
