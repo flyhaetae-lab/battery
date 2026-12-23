@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=26">
+<link rel="stylesheet" href="style.css?v=28">
 </head>
 <body>
 <main>
@@ -139,14 +139,17 @@
             <option value="">모름</option><option>18</option><option>19</option><option>20</option><option>21</option><option>22</option>
           </select>
         </label>
-        <label>출고 때 100% 화면 km
-          <input type="number" name="new_full_km" inputmode="numeric" placeholder="모르면 비워 두세요">
+        <label>지금 잔량 (%)
+          <input type="number" name="now_pct" inputmode="numeric" min="1" max="100">
         </label>
-        <label>지금 100% 화면 km
-          <input type="number" name="now_full_km" inputmode="numeric">
+        <label>지금 주행 가능 거리 (km)
+          <input type="number" name="now_km" inputmode="numeric" min="0" max="900">
         </label>
-        <label>지금 주행거리 (km)
+        <label>적산 거리 (km)
           <input type="number" name="odometer_km" inputmode="numeric">
+        </label>
+        <label>출고 때 100% 화면 km
+          <input type="number" name="new_full_km" inputmode="numeric" placeholder="몰라도 돼요">
         </label>
         <label>배터리 검사 결과 (선택)
           <select name="test_kind">
@@ -159,10 +162,15 @@
         <label>검사 결과 %
           <input type="number" name="test_pct" inputmode="decimal" step="0.1" min="50" max="110">
         </label>
-        <label class="wide">100% 화면 사진 (선택, 최대 2장)
-          <input type="file" name="photos" accept="image/*" multiple>
-          <span class="caption">사진 속 위치 정보는 올리기 전에 지워져요. 번호판·차대번호가 보이면 가려 주세요.</span>
-        </label>
+        <div class="wide shot">
+          <label for="photo">배터리 테스트 결과 화면 사진 (선택, 1장)</label>
+          <figure>
+            <img src="assets/test-result.jpg" width="960" height="486" loading="lazy" alt="테슬라 화면의 배터리 건강 상태 창. 81%와 마지막 테스트 날짜에 밑줄이 그어져 있음">
+            <figcaption>예시: 이런 화면을 올려 주세요. 퍼센트와 날짜가 보여야 해요.</figcaption>
+          </figure>
+          <input type="file" id="photo" name="photo" accept="image/*">
+          <span class="caption">위치 정보는 올리기 전에 지워져요. 이름·번호판·차대번호는 가려 주세요.</span>
+        </div>
         <label class="hp" aria-hidden="true">홈페이지<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
       </div>
       <label class="agree"><input type="checkbox" name="agree" required> 보낸 숫자와 사진을 채널 영상·기준값표에 익명으로 써도 괜찮아요.</label>
@@ -183,9 +191,9 @@
   </footer>
 </main>
 
-<script src="data.js?v=26"></script>
-<script src="cases.js?v=26"></script>
-<script src="config.js?v=26"></script>
+<script src="data.js?v=28"></script>
+<script src="cases.js?v=28"></script>
+<script src="config.js?v=28"></script>
 <script>
   (function () { // 방문 통계: 쿠키 없이 방문 수·유입 경로(?ref=)·버튼 누름, 결과를 본 차의 차종·트림·연도만 셈
     var c = (window.SAAI_CONFIG || {}).goatcounter;
@@ -198,6 +206,6 @@
   })();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=26"></script>
+<script src="app.js?v=28"></script>
 </body>
 </html>

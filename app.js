@@ -330,7 +330,7 @@
   const sb = ready ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey) : null;
   const form = $('form'), msg = $('formMsg'), btn = $('submit');
   if (!sb) { btn.disabled = true; msg.textContent = '보내기는 준비 중이에요.'; }
-  else { form.hidden = false; $('reportLead').textContent = '출고 때 100% 화면 숫자를 모아 기준값을 더 정확하게 만들 거예요. 아는 칸만 채워 주세요.'; }
+  else { form.hidden = false; $('reportLead').textContent = '차주들 숫자를 모아 기준값을 더 정확하게 만들 거예요. 사진은 없어도 돼요.'; }
 
   // 사진을 다시 그려 위치 정보(EXIF)를 지우고 긴 변 1600px JPEG로 줄임
   async function clean(file) {
@@ -350,6 +350,9 @@
   form.addEventListener('reset', () => setTimeout(() => setReportMonths('2016-01', NOW)));
   const num = v => (v === '' || v == null) ? null : Number(v);
 
+  // 결과 화면 사진을 고르면 검사 종류를 테슬라 테스트로 맞춰 둠
+  form.photo.addEventListener('change', () => { if (form.photo.files.length && !form.test_kind.value) form.test_kind.value = 'tesla'; });
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!sb) return;
@@ -359,8 +362,14 @@
     if (Date.now() - last < 60_000) { msg.textContent = '조금 뒤에 다시 보내 주세요.'; return; }
     if (!fd.get('agree')) { msg.textContent = '맨 아래 동의에 체크해 주세요.'; return; }
     if (!fd.get('model') || !fd.get('delivered') || !fd.get('trim').trim()) { msg.textContent = '차종·출고 연월·트림은 꼭 넣어 주세요.'; return; }
-    if (!fd.get('new_full_km') && !fd.get('now_full_km')) { msg.textContent = '100% 화면 km를 하나 이상 넣어 주세요.'; return; }
-    const files = [...form.photos.files].slice(0, 2);
+    // 잔량과 거리로 받아 100% 거리로 바꿔 저장(DB 열은 그대로)
+    const pct = num(fd.get('now_pct')), km = num(fd.get('now_km'));
+    if ((pct == null) !== (km == null)) { msg.textContent = '지금 잔량과 주행 가능 거리를 둘 다 넣어 주세요.'; return; }
+    if (pct != null && !(pct >= 1 && pct <= 100)) { msg.textContent = '잔량은 1~100% 사이로 넣어 주세요.'; return; }
+    const nowFull = pct == null ? null : Math.round(km / pct * 1000) / 10;
+    if (nowFull != null && !(nowFull >= 100 && nowFull <= 900)) { msg.textContent = '잔량과 주행 가능 거리를 다시 확인해 주세요.'; return; }
+    if (!fd.get('new_full_km') && nowFull == null) { msg.textContent = '지금 잔량과 주행 가능 거리를 넣어 주세요.'; return; }
+    const files = [...form.photo.files].slice(0, 1);
 
     btn.disabled = true; msg.textContent = '보내는 중…';
     try {
@@ -380,7 +389,7 @@
         trim_name: fd.get('trim').trim(),
         wheel: num(fd.get('wheel')),
         new_full_km: num(fd.get('new_full_km')),
-        now_full_km: num(fd.get('now_full_km')),
+        now_full_km: nowFull,
         odometer_km: num(fd.get('odometer_km')),
         test_kind: fd.get('test_kind') || null,
         test_pct: num(fd.get('test_pct')),

@@ -199,3 +199,10 @@ summary { font-size: var(--t-s); color: var(--ink); cursor: pointer; padding: 8p
 .odo-ask .u { color: var(--gray1); font-size: var(--t-s); }
 .odo-ask .submit { margin: 0; width: auto; min-height: 48px; padding: 0 16px; white-space: nowrap; }
 .odo-ask:not([hidden]) ~ #closeResult { background: transparent; color: var(--ink); border: var(--line) solid var(--gray2); }
+
+/* 제보 사진 예시: 폭을 다 쓰고, 어두운 화면에서도 사진은 그대로 */
+.shot { display: flex; flex-direction: column; gap: 8px; }
+.shot figure { margin: 0; }
+.shot img { display: block; width: 100%; height: auto; border-radius: var(--r-sm); }
+.shot figcaption { margin-top: 8px; color: var(--ink); font-size: var(--t-s); }
+.shot .caption { margin: 0; }

@@ -7,7 +7,9 @@
 // pending: true면 '확인 중'
 window.BASELINES = [
   // 모델 3
-  { model: '모델 3', from: '2019-11', to: '2021-12', era: '초기형', trim: '스탠다드 레인지 플러스', wheel: 18, base: 370, src: '차주', conf: 'mid' },
+  // 2019-11~2021-12를 370 하나로 두던 것을 12-24에 나눔: 370의 근거(364·377)는 모두 2020년 출고, 국내 2021년식 새 차 값은 420(EPA 263마일과 맞음)
+  { model: '모델 3', from: '2019-11', to: '2020-12', era: '초기형', trim: '스탠다드 레인지 플러스', wheel: 18, base: 370, src: '차주', conf: 'mid' },
+  { model: '모델 3', from: '2021-01', to: '2021-12', era: '리프레시', trim: '스탠다드 레인지 플러스', wheel: 18, mi: 263, src: 'EPA', conf: 'mid' },
   { model: '모델 3', from: '2019-11', to: '2019-12', era: '초기형', trim: '롱레인지', wheel: 18, mi: 310, src: 'EPA', conf: 'mid', bat: '니켈계' },
   { model: '모델 3', from: '2020-01', to: '2020-12', era: '초기형', trim: '롱레인지', wheel: 18, mi: 322, src: 'EPA', conf: 'mid', bat: '니켈계' },
   // EPA는 20인치 299마일(481km)인데 차주 화면은 495·500·509라 차주 값(가운데)을 씀
@@ -38,8 +40,13 @@ window.BASELINES = [
   { model: '모델 Y', from: '2023-01', to: '2025-01', era: '구형', trim: 'RWD', wheel: 19, base: 394, src: '차주', conf: 'high', bat: 'LFP' },
   { model: '모델 Y', from: '2023-01', to: '2025-01', era: '구형', trim: 'RWD', wheel: 20, base: 364, src: '차주', conf: 'mid', bat: 'LFP' },
   { model: '모델 Y', from: '2025-02', to: '2099-12', era: '주니퍼', trim: 'RWD', wheel: 19, base: 434, src: '차주', conf: 'high', bat: 'LFP' },
-  { model: '모델 Y', from: '2025-02', to: '2099-12', era: '주니퍼', trim: '롱레인지', wheel: 19, mi: 327, src: 'EPA', conf: 'mid', bat: '니켈계' },
-  { model: '모델 Y', from: '2025-02', to: '2099-12', era: '주니퍼', trim: '롱레인지', wheel: 20, base: 488, src: '차주', conf: 'mid', bat: '니켈계' },
+  // 주니퍼 롱레인지: 예전에는 2025-02부터 계속 19인치 327마일(526)·20인치 488. 차주 새 차 값이 2025-05~06 출고 520~526, 2025-09부터 557~560(557.6·560·557의 가운데 558)이라 12-24에 나눔
+  // 바뀐 달을 모르는 2025-07~08과, 값이 없는 2025-07 이후 20인치는 확인 중
+  { model: '모델 Y', from: '2025-02', to: '2025-06', era: '주니퍼', trim: '롱레인지', wheel: 19, mi: 327, src: 'EPA', conf: 'mid', bat: '니켈계' },
+  { model: '모델 Y', from: '2025-07', to: '2025-08', era: '주니퍼', trim: '롱레인지', wheel: 19, base: null, pending: true, bat: '니켈계' },
+  { model: '모델 Y', from: '2025-09', to: '2099-12', era: '주니퍼', trim: '롱레인지', wheel: 19, base: 558, src: '차주', conf: 'mid', bat: '니켈계' },
+  { model: '모델 Y', from: '2025-02', to: '2025-06', era: '주니퍼', trim: '롱레인지', wheel: 20, base: 488, src: '차주', conf: 'mid', bat: '니켈계' },
+  { model: '모델 Y', from: '2025-07', to: '2099-12', era: '주니퍼', trim: '롱레인지', wheel: 20, base: null, pending: true, bat: '니켈계' },
   { model: '모델 Y', from: '2025-09', to: '2099-12', era: '주니퍼', trim: '퍼포먼스', wheel: 21, base: null, bat: '니켈계' },
   // 모델 S·X: 신형 X 롱레인지 20인치만 확인, 나머지 확인 중
   { model: '모델 S', from: '2016-01', to: '2099-12', era: '', trim: '전체', wheel: null, base: null, pending: true, bat: '니켈계' },
