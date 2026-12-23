@@ -319,6 +319,26 @@
   $('check').addEventListener('click', e => { if (e.target.id === 'check') $('check').hidden = true; });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('check').hidden = true; closeResult(); } });
 
+  // 처음으로: 어느 화면에서든 넣은 것을 모두 지우고 첫 화면으로
+  function resetAll() {
+    track('click-reset', '처음으로');
+    const popped = !$('result').hidden && history.state && history.state.result;
+    $('check').hidden = true;
+    ['model', 'trim', 'wheel', 'year', 'mon', 'pct', 'km', 'odo', 'odo2'].forEach(id => { $(id).value = ''; });
+    $('form').reset(); $('formMsg').textContent = $('submit').disabled ? $('formMsg').textContent : '';
+    clearTimeout(noteT); $('kmCap').textContent = '';
+    $('reportBody').hidden = true; $('openReport').setAttribute('aria-expanded', 'false');
+    document.querySelectorAll('.q').forEach(b => { $(b.getAttribute('aria-controls')).hidden = true; b.setAttribute('aria-expanded', 'false'); });
+    document.querySelectorAll('details').forEach(d => { d.open = false; });
+    refreshTrims(); capKm(); step(false);
+    $('model').focus({ preventScroll: true });
+    if (popped) { // 뒤로 가기 기록을 치우면 브라우저가 예전 스크롤 자리로 돌려놓아서 한 번 더 올림
+      window.addEventListener('popstate', () => setTimeout(() => window.scrollTo(0, 0)), { once: true });
+      history.back();
+    }
+  }
+  document.querySelectorAll('.home').forEach(b => b.addEventListener('click', resetAll));
+
   $('model').addEventListener('change', refreshTrims);
   $('trim').addEventListener('change', refreshWheels);
   $('wheel').addEventListener('change', refreshMonth);

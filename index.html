@@ -9,12 +9,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=32">
+<link rel="stylesheet" href="style.css?v=33">
 </head>
 <body>
 <main>
   <header class="top">
     <p class="kicker">잡스와 머스크 사이</p>
+    <button type="button" class="link home">처음으로</button>
     <span class="wordmark" role="img" aria-label="사이"></span>
   </header>
   <h1>테슬라 배터리 열화 확인</h1>
@@ -104,7 +105,10 @@
         <ul class="echo" id="facts"></ul>
         <p class="fine">화면 숫자로 계산한 값이라 배터리를 직접 잰 결과와 달라요. 3%p보다 더 벌어진 차도 있어요.</p>
       </details>
-      <button type="button" class="submit" id="closeResult">닫기</button>
+      <div class="two">
+        <button type="button" class="submit" id="closeResult">닫기</button>
+        <button type="button" class="submit ghost home">처음으로</button>
+      </div>
     </div>
   </div>
 
@@ -117,6 +121,7 @@
         <button type="button" class="submit" id="fix">고치기</button>
         <button type="button" class="submit ghost" id="anyway">그래도 보기</button>
       </div>
+      <button type="button" class="link home">처음으로</button>
     </div>
   </div>
 
@@ -193,9 +198,9 @@
   </footer>
 </main>
 
-<script src="data.js?v=32"></script>
-<script src="cases.js?v=32"></script>
-<script src="config.js?v=32"></script>
+<script src="data.js?v=33"></script>
+<script src="cases.js?v=33"></script>
+<script src="config.js?v=33"></script>
 <script>
   (function () { // 방문 통계: 쿠키 없이 방문 수·유입 경로(?ref=)·버튼 누름, 결과를 본 차의 차종·트림·연도만 셈
     var c = (window.SAAI_CONFIG || {}).goatcounter;
@@ -208,6 +213,6 @@
   })();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=32"></script>
+<script src="app.js?v=33"></script>
 </body>
 </html>
