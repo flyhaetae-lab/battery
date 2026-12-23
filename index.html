@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>테슬라 배터리 상태 계산기 · 사이</title>
+<title>테슬라 배터리 열화 확인 · 사이</title>
 <meta name="description" content="화면의 충전 %와 주행 가능 거리만 넣으면 테슬라 배터리 상태를 계산해 줍니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <main>
@@ -16,21 +16,21 @@
     <p class="kicker">잡스와 머스크 사이</p>
     <img src="assets/wordmark.png" alt="사이" class="wordmark">
   </header>
-  <h1>테슬라 배터리 상태 계산기</h1>
-  <p class="lead">화면의 충전 %와 주행 가능 거리만 넣으세요.</p>
+  <h1>테슬라 배터리 열화 확인</h1>
+  <p class="lead">충전 %와 주행 가능 거리만 넣으세요.</p>
 
   <section id="calc">
     <div class="grid">
       <label>차종<select id="model"></select></label>
       <label>출고 연월<input type="month" id="month" min="2016-01" max="2026-12" value="2022-06"></label>
-      <label>트림<select id="trim"></select></label>
-      <label>휠<select id="wheel"></select></label>
-      <label>지금 충전 %<input type="number" id="pct" inputmode="numeric" min="20" max="100" value="100"></label>
-      <label>화면 주행 가능 km<input type="number" id="km" inputmode="numeric" placeholder="예: 382"></label>
+      <label>휠 (인치)<select id="wheel"></select></label>
+      <label class="span3">트림<select id="trim"></select></label>
+      <label>충전 %<input type="number" id="pct" inputmode="numeric" min="20" max="100" value="100"></label>
+      <label class="span2">주행 가능 거리 km<input type="number" id="km" inputmode="numeric" placeholder="예: 382"></label>
     </div>
 
     <div class="result" id="resultBox">
-      <p class="caption label">배터리 상태</p>
+      <p class="caption label">배터리 상태 <span id="loss"></span></p>
       <div class="result-num"><span id="soh">–</span><span class="unit">%</span></div>
       <p class="caption" id="resultNote">새 차 기준 <span id="baseKm">–</span>km</p>
     </div>
@@ -93,9 +93,9 @@
   </footer>
 </main>
 
-<script src="data.js?v=3"></script>
-<script src="config.js?v=3"></script>
+<script src="data.js?v=5"></script>
+<script src="config.js?v=5"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

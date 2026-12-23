@@ -22,27 +22,28 @@ h1 { margin: 16px 0 4px; font-size: 26px; line-height: 1.25; letter-spacing: -0.
 .lead.small { font-size: 14px; margin-bottom: 16px; }
 .card { border-top: var(--line) solid var(--gray2); margin-top: 40px; padding: 24px 0 32px; }
 h2 { margin: 0 0 8px; font-size: 18px; }
-.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.grid { display: grid; grid-template-columns: 0.95fr 1.3fr 0.8fr; gap: 10px 8px; }
+.span2 { grid-column: span 2; } .span3 { grid-column: 1 / -1; }
 .grid .wide { grid-column: 1 / -1; }
 label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--gray1); min-width: 0; }
 select, input[type=number], input[type=month], input[type=text] {
-  font: inherit; font-size: 16px; color: var(--ink); background: var(--white);
+  font: inherit; font-size: 16px; color: var(--ink); background-color: var(--white);
   border: var(--line) solid var(--gray2); border-radius: var(--r-sm);
-  padding: 8px 12px; min-height: 44px; width: 100%; appearance: none; -webkit-appearance: none;
+  padding: 6px 10px; min-height: 40px; width: 100%; appearance: none; -webkit-appearance: none;
 }
 select { background-image: linear-gradient(45deg, transparent 50%, var(--gray1) 50%), linear-gradient(135deg, var(--gray1) 50%, transparent 50%);
-  background-position: calc(100% - 22px) 50%, calc(100% - 16px) 50%; background-size: 6px 6px; background-repeat: no-repeat; padding-right: 40px; }
+  background-position: calc(100% - 16px) 50%, calc(100% - 11px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 26px; }
 select:focus, input:focus { outline: none; border-color: var(--ink); }
 input[type=file] { font: inherit; font-size: 14px; color: var(--ink); }
 .hidden { display: none; }
 
-.result-num { font-size: clamp(72px, 22vw, 112px); line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.result-num { font-size: clamp(64px, 19vw, 96px); line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
 .unit { font-size: .36em; color: var(--gray1); margin-left: 8px; letter-spacing: 0; }
 .caption { margin: 8px 0 0; color: var(--gray1); font-size: 14px; }
 
 
 /* 라임은 이 화면에서 결과 숫자 한 곳에만 */
-.result { margin-top: 20px; }
+.result { margin-top: 16px; }
 .result.empty .result-num { color: var(--gray2); }
 .result:not(.empty) #soh { background: linear-gradient(transparent 64%, var(--accent) 64%, var(--accent) 90%, transparent 90%); padding: 0 4px; }
 .fine { margin: 16px 0 0; color: var(--gray1); font-size: 12px; }
@@ -56,3 +57,5 @@ input[type=file] { font: inherit; font-size: 14px; color: var(--ink); }
 input[type=number] { -moz-appearance: textfield; }
 input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .caption.label { margin: 0 0 4px; }
+input[type=month]::-webkit-calendar-picker-indicator { margin: 0; padding: 0; width: 14px; opacity: .5; }
+input[type=month] { padding-right: 6px; }

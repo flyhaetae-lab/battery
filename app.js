@@ -22,7 +22,7 @@
   function refreshWheels() {
     const wheels = candidates().filter(r => r.trim === $('trim').value).map(r => r.wheel);
     const prev = $('wheel').value;
-    fill($('wheel'), wheels.length ? wheels.map(w => w ?? '') : [''], w => w ? `${w}인치` : '전체');
+    fill($('wheel'), wheels.length ? wheels.map(w => w ?? '') : [''], w => w ? String(w) : "전체");
     if (wheels.map(String).includes(prev)) $('wheel').value = prev;
     update();
   }
@@ -37,17 +37,19 @@
     const box = $('resultBox'), note = $('resultNote');
     box.classList.add('empty');
     $('soh').textContent = '–';
+    $('loss').textContent = '';
     if (!r || !r.base) {
       note.textContent = !r ? '차종과 출고 연월을 다시 골라 주세요.' : r.pending ? '이 차는 기준값 확인 중이에요.' : '이 차는 아직 기준값이 없어요.';
       return;
     }
-    const base = `새 차 100% 기준 ${r.base}km · ${SRC[r.src]}`;
+    const base = `새 차 100% ${r.base}km 기준 · ${SRC[r.src]}`;
     const p = parseFloat($('pct').value), k = parseFloat($('km').value);
     if (!(p >= 20 && p <= 100 && k > 0)) { note.textContent = base; return; }
     const full = k / (p / 100);
     const soh = full / r.base * 100;
     box.classList.remove('empty');
     $('soh').textContent = soh > 105 ? '100+' : soh.toFixed(0);
+    if (soh <= 100) $('loss').textContent = `· 열화 약 ${(100 - soh).toFixed(0)}%`;
     let extra = p < 100 ? ` · 100%로 치면 ${Math.round(full)}km` : '';
     if (soh > 105) extra += ' · 기준보다 커요. 연월·트림·휠을 확인해 주세요.';
     else if (soh < 60) extra += ' · 너무 낮아요. 숫자를 확인해 주세요.';
