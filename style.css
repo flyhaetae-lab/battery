@@ -5,7 +5,7 @@
   --accent: #C6F432; --white: #FFFFFF;
   --r-sm: 12px; --r-lg: 36px; --line: 2px;
   --dim: rgba(11, 43, 42, .4);
-  --t-s: 13px; --t-m: 16px; --t-l: 26px; --t-xl: 88px; /* 글자 크기는 이 4가지만 */
+  --t-s: 13px; --t-m: 16px; --t-l: 26px; --t-xl: clamp(88px, 30vw, 128px); /* 글자 크기는 이 4가지만 */
   color-scheme: light dark;
 }
 /* 다크 모드: 같은 7색을 뒤집어 씀(바탕=잉크, 글자=밝은 회색). 라임은 결과 숫자 한 곳 그대로 */
@@ -57,8 +57,9 @@ input[type=file] { font: inherit; font-size: var(--t-s); color: var(--ink); }
 /* 라임은 결과 숫자 한 곳에만 */
 .result.empty .result-num { color: var(--gray2); }
 
-.result:not(.empty) #soh { background: linear-gradient(transparent 64%, var(--accent) 64%, var(--accent) 90%, transparent 90%); padding: 0 4px; }
-@media (prefers-color-scheme: dark) { .result:not(.empty) #soh { background: none; color: var(--accent); padding: 0; } }
+.result:not(.empty) #soh { background: linear-gradient(transparent 64%, var(--accent) 64%, var(--accent) 90%, transparent 90%) left / 0 100% no-repeat; padding: 0 4px; }
+.result.done:not(.empty) #soh { background-size: 100% 100%; transition: background-size .3s ease-out; }
+@media (prefers-color-scheme: dark) { .result:not(.empty) #soh, .result.done:not(.empty) #soh { background: none; color: var(--accent); padding: 0; } }
 .fine { margin: 16px 0 0; color: var(--gray1); font-size: var(--t-s); }
 
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
@@ -130,8 +131,6 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 
 input[type=range].untouched::-webkit-slider-thumb { border-color: var(--gray2); }
 input[type=range].untouched::-moz-range-thumb { border-color: var(--gray2); }
 select:disabled, input:disabled { opacity: .45; }
-.result { margin-top: 8px; padding: 24px 0 8px; border-top: var(--line) solid var(--gray2); scroll-margin-top: 16px; }
-.result[hidden] { display: none; }
 .field-head label { font-size: var(--t-m); color: var(--ink); }
 #form .grid { grid-template-columns: 1fr 1fr; align-items: end; }
 
@@ -144,7 +143,6 @@ h2 { margin: 0 0 16px; }
 .car { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-top: var(--line) solid var(--gray2); border-bottom: var(--line) solid var(--gray2); }
 .link { border: 0; background: none; padding: 8px 0 8px 12px; color: var(--ink); font: inherit; font-size: var(--t-s); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; white-space: nowrap; }
 .verdict { margin: 0 0 8px; font-size: var(--t-l); line-height: 1.3; }
-.result { padding-top: 28px; }
 .result.empty #num { display: none; }
 .rank { margin: 12px 0 0; font-size: var(--t-m); }
 details { margin-top: 20px; }
@@ -161,3 +159,23 @@ summary { font-size: var(--t-s); color: var(--ink); cursor: pointer; padding: 8p
 .hint { font-size: var(--t-s); }
 .hint.warn { font-weight: 700; opacity: 1; }
 .submit:disabled { color: var(--ink); opacity: .7; }
+
+/* 결과 팝업: 가운데에 튀어나오고, 숫자가 다 차면 판정·등수가 나옴 */
+.locked { overflow: hidden; }
+.sheet.pop { align-items: center; padding: 20px; animation: dim .2s ease-out; }
+.sheet.pop .sheet-card { border-radius: var(--r-lg); padding: 32px 24px 24px; text-align: center; max-width: 440px; max-height: 100%; overflow-y: auto; overscroll-behavior: contain;
+  animation: pop .38s cubic-bezier(.2, 1.5, .4, 1); }
+#soh { display: inline-block; text-align: center; }
+.sheet.pop .sheet-card:focus { outline: none; }
+.result .result-num { white-space: nowrap; }
+.result .verdict, .result .rank { word-break: keep-all; }
+@media (max-width: 360px) { .sheet.pop .sheet-card { padding: 28px 16px 16px; } .result .unit { margin-left: 4px; } }
+.result .verdict, .result .rank { opacity: 0; transform: translateY(8px); }
+.result.done .verdict, .result.done .rank { opacity: 1; transform: none; transition: opacity .25s ease-out, transform .25s ease-out; }
+.result.done .rank { transition-delay: .15s; }
+.result.done .result-num { animation: hit .32s ease-out; }
+.result .echo, .result .fine { text-align: left; }
+@keyframes dim { from { opacity: 0; } }
+@keyframes pop { from { opacity: 0; transform: scale(.8); } }
+@keyframes hit { 40% { transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .sheet.pop, .sheet.pop .sheet-card, .result.done .result-num { animation: none; } .result * { transition: none !important; } }
