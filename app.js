@@ -14,6 +14,7 @@
   const from = new URLSearchParams(location.search).get('ref') || document.referrer;
   const track = (path, title) => { try { window.goatcounter && window.goatcounter.count && window.goatcounter.count({ path, title: title || path, event: true, referrer: from }); } catch (e) {} };
 
+  $('video').addEventListener('click', () => track('open-video', '사용법 영상 누름'));
   const fmt = v => `${v.slice(0, 4)}년 ${Number(v.slice(5, 7))}월`;
   const byModel = () => rows.filter(r => r.model === $('model').value);
   const byTrim = () => byModel().filter(r => r.trim === $('trim').value);

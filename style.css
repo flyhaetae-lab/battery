@@ -219,3 +219,5 @@ summary { font-size: var(--t-s); color: var(--ink); cursor: pointer; padding: 8p
 .pop .two .submit { margin-top: 24px; min-height: 56px; }
 .pop .two .ghost { border-color: var(--gray2); }
 #check .home { display: block; margin: 12px auto 0; min-height: 44px; padding: 0 12px; }
+.video { margin: 0; }
+.video a { display: inline-block; padding: 8px 0; color: var(--ink); font-size: var(--t-s); font-weight: 700; text-underline-offset: 3px; }
