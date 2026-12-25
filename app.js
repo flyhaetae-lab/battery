@@ -94,19 +94,28 @@
   function setVal(id, v) { $(id).value = v; if (id === 'pct') capKm(); update(); }
   $('pct').addEventListener('input', () => { capKm(); update(); });
   ['pct', 'km'].forEach(id => $(id).addEventListener('change', () => {
-    const v = parseInt($(id).value, 10);
+    const v = Math.trunc(parseFloat($(id).value));
     if (isNaN(v)) return update();
+    if (id === 'pct' && v < 1) note('배터리 잔량은 1%부터 넣을 수 있어요.');
     if (v > lim[id][1]()) note(id === 'pct' ? '배터리 잔량은 100%까지만 넣을 수 있어요.' : `이 차는 잔량 ${$('pct').value}%일 때 ${kmMax}km를 넘을 수 없어서 ${kmMax}km로 맞췄어요.`);
     setVal(id, clamp(id, v));
+    if (id === 'pct') tooFar();
   }));
   $('km').addEventListener('input', update);
   $('odo').addEventListener('input', update);
-  // 주행 가능 거리 상한: 새 차 기준 × 잔량 × 110%. 이보다 크면 물리적으로 말이 안 되는 값으로 보고 막음
+  ['pct', 'km', 'odo'].forEach(id => $(id).addEventListener('keydown', e => { // 키보드의 '완료'·엔터: 다 넣었으면 결과, 아니면 다음 빈칸
+    if (e.key !== 'Enter' || e.isComposing) return;
+    e.preventDefault(); $(id).blur();
+    if (!$('go').disabled) $('go').click(); else if (id === 'pct') $('km').focus(); else $('pct').focus();
+  }));
+  // 주행 가능 거리 상한: 새 차 기준 × 잔량 × 110%. 이보다 크면 물리적으로 말이 안 되는 값으로 보고 거리 칸에서 막음
+  // 잔량이나 차를 고칠 때는 이미 넣은 거리를 건드리지 않고 알려만 줌(잔량 '80'의 '8'만 쳤을 때 거리가 47km로 바뀌던 오류, 12-25)
   function capKm() {
     const r = current(), p = parseInt($('pct').value, 10);
     kmMax = (r && r.base && p >= 1 && p <= 100) ? Math.round(r.base * p / 100 * 1.1) : 700;
-    const k = parseInt($('km').value, 10);
-    if (k > kmMax) { $('km').value = kmMax; note(`이 차는 잔량 ${p}%일 때 ${kmMax}km를 넘을 수 없어서 ${kmMax}km로 맞췄어요.`); }
+  }
+  function tooFar() {
+    if (parseFloat($('km').value) > kmMax) note(`이 차는 잔량 ${$('pct').value}%일 때 ${kmMax}km를 넘을 수 없어요. 숫자를 확인해 주세요.`);
   }
   let noteT;
   function note(t) { $('kmCap').textContent = t; clearTimeout(noteT); noteT = setTimeout(() => { $('kmCap').textContent = ''; }, 4000); }
@@ -168,8 +177,11 @@
     if (two) $('carName').textContent = `${carName()} · ${fmt($('month').value)}`;
     window.scrollTo(0, 0);
   }
-  $('next').addEventListener('click', () => { track('click-next', '차 고르고 다음'); capKm(); step(true); $('back').focus({ preventScroll: true }); });
-  $('back').addEventListener('click', () => { step(false); $('model').focus({ preventScroll: true }); });
+  // 두 번째 화면도 '뒤로'로 나갈 수 있게 기록을 남김(예전에는 뒤로를 누르면 페이지를 떠났음)
+  const st = () => history.state || {};
+  history.replaceState(null, '');
+  $('next').addEventListener('click', () => { track('click-next', '차 고르고 다음'); capKm(); step(true); tooFar(); history.pushState({ two: 1 }, ''); $('back').focus({ preventScroll: true }); });
+  $('back').addEventListener('click', () => { step(false); $('model').focus({ preventScroll: true }); if (st().two) history.go(st().result ? -2 : -1); });
 
   const SRC = { EPA: '미국 EPA 값', '차주': '차주들이 올린 값' };
   // 결과는 둘로 나눔: 새 차와 비교한 예측 % / 비슷한 거리 탄 차와 비교. 나머지는 '자세히'
@@ -266,8 +278,13 @@
     $('result').hidden = true; document.body.classList.remove('locked');
     behind().forEach(x => { x.inert = false; });
   }
-  function closeResult() { if ($('result').hidden) return; hideResult(); $('go').focus({ preventScroll: true }); if (history.state && history.state.result) history.back(); }
-  window.addEventListener('popstate', () => { if (!$('result').hidden) hideResult(); });
+  function closeResult() { if ($('result').hidden) return; hideResult(); $('go').focus({ preventScroll: true }); if (st().result) history.back(); }
+  window.addEventListener('popstate', () => {
+    if (!$('result').hidden) hideResult();
+    if (!$('check').hidden) { $('check').hidden = true; if (!st().two) history.pushState({ two: 1 }, ''); return; } // 확인 창에서 뒤로: 창만 닫음
+    const two = !!st().two;
+    if (two === $('calc').hidden && !(two && carMissing())) step(two);
+  });
   $('closeResult').addEventListener('click', closeResult);
   $('result').addEventListener('click', e => { if (e.target.id === 'result') closeResult(); });
   // 많이 찾는 차를 알려고 차종·트림·출고 연도만 셈. 잔량·거리·적산 거리·결과는 보내지 않음
@@ -279,7 +296,7 @@
     $('more').open = false; render();
     $('result').hidden = false; document.body.classList.add('locked'); fitSheet();
     behind().forEach(x => { x.inert = true; });
-    history.pushState({ result: 1 }, ''); // 휴대폰 '뒤로'를 누르면 페이지를 떠나지 않고 결과만 닫힘
+    history.pushState({ two: 1, result: 1 }, ''); // 휴대폰 '뒤로'를 누르면 페이지를 떠나지 않고 결과만 닫힘
     $('resultCard').focus({ preventScroll: true });
     countUp();
     track('result-' + kind, '결과 보기');
@@ -321,7 +338,7 @@
   // 처음으로: 어느 화면에서든 넣은 것을 모두 지우고 첫 화면으로
   function resetAll() {
     track('click-reset', '처음으로');
-    const popped = !$('result').hidden && history.state && history.state.result;
+    const popped = st().result ? 2 : st().two ? 1 : 0;
     $('check').hidden = true;
     ['model', 'trim', 'wheel', 'year', 'mon', 'pct', 'km', 'odo', 'odo2'].forEach(id => { $(id).value = ''; });
     $('form').reset(); $('formMsg').textContent = $('submit').disabled ? $('formMsg').textContent : '';
@@ -333,7 +350,7 @@
     $('model').focus({ preventScroll: true });
     if (popped) { // 뒤로 가기 기록을 치우면 브라우저가 예전 스크롤 자리로 돌려놓아서 한 번 더 올림
       window.addEventListener('popstate', () => setTimeout(() => window.scrollTo(0, 0)), { once: true });
-      history.back();
+      history.go(-popped);
     }
   }
   document.querySelectorAll('.home').forEach(b => b.addEventListener('click', resetAll));
@@ -359,13 +376,13 @@
   async function clean(file) {
     if (!file.type.startsWith('image/')) throw new Error('사진 파일만 올릴 수 있어요.');
     if (file.size > 15 * 1024 * 1024) throw new Error('사진 한 장이 15MB를 넘어요.');
-    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => { throw new Error('이 사진은 열 수 없어요. 다른 사진을 고르거나 사진 없이 보내 주세요.'); });
     const s = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
     const c = document.createElement('canvas');
     c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
     c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
     const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
-    if (blob.size > 3 * 1024 * 1024) throw new Error('사진이 너무 커요.');
+    if (!blob || blob.size > 3 * 1024 * 1024) throw new Error('사진이 너무 커요.');
     return blob;
   }
   const setReportMonths = ymPick($('rYear'), $('rMon'), $('rMonth'), () => {});
@@ -378,10 +395,10 @@
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!sb) return;
+    if (!sb || btn.disabled) return;
     const fd = new FormData(form);
     if (fd.get('website')) return; // 봇
-    const last = Number(localStorage.getItem('saai_last') || 0);
+    let last = 0; try { last = Number(localStorage.getItem('saai_last') || 0); } catch (err) {} // 저장을 막아 둔 브라우저
     if (Date.now() - last < 60_000) { msg.textContent = '조금 뒤에 다시 보내 주세요.'; return; }
     if (!fd.get('agree')) { msg.textContent = '맨 아래 동의에 체크해 주세요.'; return; }
     if (!fd.get('model') || !fd.get('delivered') || !fd.get('trim').trim()) { msg.textContent = '차종·출고 연월·트림은 꼭 넣어 주세요.'; return; }
@@ -392,6 +409,11 @@
     const nowFull = pct == null ? null : Math.round(km / pct * 1000) / 10;
     if (nowFull != null && !(nowFull >= 100 && nowFull <= 900)) { msg.textContent = '잔량과 주행 가능 거리를 다시 확인해 주세요.'; return; }
     if (!fd.get('new_full_km') && nowFull == null) { msg.textContent = '지금 잔량과 주행 가능 거리를 넣어 주세요.'; return; }
+    // 저장소가 받는 범위와 같게. 사진을 올리기 전에 걸러야 짝 없는 사진이 안 남음
+    const out = (name, lo, hi) => { const v = num(fd.get(name)); return v != null && !(v >= lo && v <= hi); };
+    if (out('odometer_km', 0, 1000000)) { msg.textContent = '적산 거리를 다시 확인해 주세요.'; return; }
+    if (out('new_full_km', 150, 900)) { msg.textContent = '출고 때 100% 화면 km를 다시 확인해 주세요. 모르면 비워 두세요.'; return; }
+    if (out('test_pct', 50, 110)) { msg.textContent = '검사 결과는 50~110% 사이로 넣어 주세요.'; return; }
     const files = [...form.photo.files].slice(0, 1);
 
     btn.disabled = true; msg.textContent = '보내는 중…';
@@ -419,12 +441,13 @@
         photo_paths: paths,
       });
       if (error) throw error;
-      localStorage.setItem('saai_last', String(Date.now()));
+      try { localStorage.setItem('saai_last', String(Date.now())); } catch (err) {}
       form.reset();
       msg.textContent = '받았어요. 고맙습니다.';
       track('report-sent', '제보 보냄');
     } catch (err) {
-      msg.textContent = (err && err.message && /[가-힣]/.test(err.message)) ? err.message : '보내지 못했어요. 숫자를 확인하고 다시 시도해 주세요.';
+      msg.textContent = (err && err.message && /[가-힣]/.test(err.message)) ? err.message
+        : /^2[23]/.test((err && err.code) || '') ? '보내지 못했어요. 숫자를 확인하고 다시 시도해 주세요.' : '보내지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 다시 눌러 주세요.';
     } finally {
       btn.disabled = false;
     }
